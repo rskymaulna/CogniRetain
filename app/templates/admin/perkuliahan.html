@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+{% block title %}Penugasan Perkuliahan & Enrollment — Admin CogniRetain{% endblock %}
+
+{% block content %}
+<div class="flat-master-container">
+  <div style="margin-bottom: 20px;">
+    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+      <i class="fa-solid fa-chalkboard-user" style="color: var(--accent-primary); vertical-align: middle; margin-right: 8px;"></i>
+      Penugasan Perkuliahan & Keanggotaan Kelas
+    </h1>
+  </div>
+
+  <!-- Section 1: Penugasan Perkuliahan (Dosen - MK - Kelas) -->
+  <div class="flat-card" style="padding: 24px; border-radius: var(--radius-lg); background: #ffffff; border: 1px solid var(--border-color); margin-bottom: 28px; box-shadow: none;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+      <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--text-primary);">Daftar Penugasan Perkuliahan (Dosen ↔ Mata Kuliah ↔ Kelas)</h3>
+      <button onclick="openModal('addPerkuliahanModal')" class="btn btn-primary" style="padding: 8px 16px; font-weight: 700; border-radius: var(--radius-md);">
+        <i class="fa-solid fa-plus" style="margin-right: 6px;"></i> Buat Penugasan Baru
+      </button>
+    </div>
+
+    <div style="overflow-x: auto; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+      <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem; text-align: left;">
+        <thead>
+          <tr style="background: rgba(0,0,0,0.02); border-bottom: 1px solid var(--border-color);">
+            <th style="padding: 12px 16px;">Mata Kuliah</th>
+            <th style="padding: 12px 16px;">Dosen Pengampu</th>
+            <th style="padding: 12px 16px;">Kelas Tujuan</th>
+            <th style="padding: 12px 16px;">Jadwal Kuliah</th>
+            <th style="padding: 12px 16px;">Semester / Tahun Ajaran</th>
+            <th style="padding: 12px 16px; text-align: right;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in perkuliahan_list %}
+          <tr style="border-bottom: 1px solid var(--border-color);">
+            <td style="padding: 12px 16px;"><b>{{ p.mata_kuliah.kode_mk }} — {{ p.mata_kuliah.name }}</b></td>
+            <td style="padding: 12px 16px;">{{ p.lecturer.full_name }} ({{ p.lecturer.id }})</td>
+            <td style="padding: 12px 16px;"><span class="badge badge-info">{{ p.kelas.name }}</span></td>
+            <td style="padding: 12px 16px;">
+              {% if p.hari and p.jam_mulai and p.jam_selesai %}
+                <span class="badge" style="font-size: 0.8rem; font-weight: 700; padding: 4px 8px; background: rgba(79, 70, 229, 0.08); color: #4f46e5; border: 1px solid rgba(79, 70, 229, 0.2); display: inline-flex; align-items: center; gap: 5px;">
+                  <i class="fa-regular fa-clock"></i> {{ p.hari }}, {{ p.jam_mulai }} - {{ p.jam_selesai }}
+                </span>
+              {% else %}
+                <span style="font-size: 0.8rem; color: var(--text-muted); font-style: italic;">Belum diatur</span>
+              {% endif %}
+            </td>
+            <td style="padding: 12px 16px; color: var(--text-muted);">{{ p.semester_aktif }} ({{ p.tahun_ajaran }})</td>
+            <td style="padding: 12px 16px; text-align: right;">
+              <div style="display: inline-flex; gap: 6px; justify-content: flex-end; align-items: center;">
+                <button type="button" onclick="openModal('editPerkuliahanModal_{{ p.id }}')" class="btn" title="Edit Penugasan Perkuliahan" style="padding: 6px 10px; background: #f59e0b; color: #ffffff !important; border: none; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center;">
+                  <i class="fa-solid fa-pen-to-square" style="font-size: 13px; color: #ffffff;"></i>
+                </button>
+                <button type="button" onclick="openModal('deletePerkuliahanModal_{{ p.id }}')" class="btn btn-danger" title="Batalkan Penugasan" style="padding: 6px 10px; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center;">
+                  <i class="fa-solid fa-trash-can" style="font-size: 13px; color: #ffffff;"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">Belum ada penugasan perkuliahan.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Section 2: Keanggotaan Mahasiswa - Kelas -->
+  <div class="flat-card" style="padding: 24px; border-radius: var(--radius-lg); background: #ffffff; border: 1px solid var(--border-color); box-shadow: none;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+      <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--text-primary);">Keanggotaan Mahasiswa dalam Kelas (Enrollment)</h3>
+      <button onclick="openModal('addEnrollModal')" class="btn btn-outline" style="padding: 8px 16px; font-weight: 700; border-radius: var(--radius-md);">
+        <i class="fa-solid fa-user-plus" style="margin-right: 6px;"></i> Daftarkan Mahasiswa ke Kelas
+      </button>
+    </div>
+
+    <div style="overflow-x: auto; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+      <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem; text-align: left;">
+        <thead>
+          <tr style="background: rgba(0,0,0,0.02); border-bottom: 1px solid var(--border-color);">
+            <th style="padding: 12px 16px;">Mahasiswa</th>
+            <th style="padding: 12px 16px;">Kelas</th>
+            <th style="padding: 12px 16px;">Tahun Ajaran</th>
+            <th style="padding: 12px 16px; text-align: right;">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in enrollments %}
+          <tr style="border-bottom: 1px solid var(--border-color);">
+            <td style="padding: 12px 16px;"><b>{{ e.mahasiswa.full_name }}</b> ({{ e.mahasiswa_id }})</td>
+            <td style="padding: 12px 16px;"><span class="badge badge-success">{{ e.kelas.name }}</span></td>
+            <td style="padding: 12px 16px; color: var(--text-muted);">{{ e.tahun_ajaran }}</td>
+            <td style="padding: 12px 16px; text-align: right;">
+              <div style="display: inline-flex; gap: 6px; justify-content: flex-end; align-items: center;">
+                <button type="button" onclick="openModal('editEnrollModal_{{ e.id }}')" class="btn" title="Edit Enrollment" style="padding: 6px 10px; background: #f59e0b; color: #ffffff !important; border: none; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center;">
+                  <i class="fa-solid fa-pen-to-square" style="font-size: 13px; color: #ffffff;"></i>
+                </button>
+                <button type="button" onclick="openModal('deleteEnrollModal_{{ e.id }}')" class="btn btn-danger" title="Keluarkan dari Kelas" style="padding: 6px 10px; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center;">
+                  <i class="fa-solid fa-trash-can" style="font-size: 13px; color: #ffffff;"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 24px;">Belum ada mahasiswa terdaftar di kelas.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- All Edit & Delete Modals (Placed outside containers) -->
+{% for p in perkuliahan_list %}
+<!-- Modal Edit Penugasan Perkuliahan -->
+<div id="editPerkuliahanModal_{{ p.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content">
+    <h3 style="margin-bottom: 16px;">Edit Penugasan Perkuliahan #{{ p.id }}</h3>
+    <form action="/admin/perkuliahan/{{ p.id }}/update" method="POST">
+      <div class="form-group">
+        <label>Pilih Mata Kuliah</label>
+        <select name="mata_kuliah_id" class="form-control" required>
+          {% for mk in mk_list %}
+            <option value="{{ mk.id }}" {% if mk.id == p.mata_kuliah_id %}selected{% endif %}>{{ mk.kode_mk }} - {{ mk.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Pilih Dosen Pengampu</label>
+        <select name="lecturer_id" class="form-control" required>
+          {% for d in dosen_list %}
+            <option value="{{ d.id }}" {% if d.id == p.lecturer_id %}selected{% endif %}>{{ d.full_name }} ({{ d.id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Pilih Kelas Tujuan</label>
+        <select name="kelas_id" class="form-control" required>
+          {% for k in kelas_list %}
+            <option value="{{ k.id }}" {% if k.id == p.kelas_id %}selected{% endif %}>{{ k.name }} (Angkatan {{ k.angkatan }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label>Semester Aktif</label>
+          <input type="text" name="semester_aktif" class="form-control" value="{{ p.semester_aktif }}" required>
+        </div>
+        <div class="form-group">
+          <label>Tahun Ajaran</label>
+          <input type="text" name="tahun_ajaran" class="form-control" value="{{ p.tahun_ajaran }}" required>
+        </div>
+      </div>
+      <div style="margin-top: 10px; margin-bottom: 8px; padding: 12px 14px; background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+        <label style="font-weight: 700; font-size: 0.85rem; color: var(--text-primary); display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
+          <i class="fa-regular fa-clock" style="color: #4f46e5;"></i> Jadwal Mata Kuliah
+        </label>
+        <div style="display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 10px;">
+          <div>
+            <label style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 3px; display: block;">Hari Kuliah</label>
+            <select name="hari" class="form-control" style="font-size: 0.85rem; padding: 6px 10px;">
+              <option value="">-- Pilih Hari --</option>
+              {% for h in ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"] %}
+                <option value="{{ h }}" {% if p.hari == h %}selected{% endif %}>{{ h }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 3px; display: block;">Jam Mulai</label>
+            <input type="time" name="jam_mulai" class="form-control" value="{{ p.jam_mulai or '' }}" style="font-size: 0.85rem; padding: 6px 8px;">
+          </div>
+          <div>
+            <label style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 3px; display: block;">Jam Selesai</label>
+            <input type="time" name="jam_selesai" class="form-control" value="{{ p.jam_selesai or '' }}" style="font-size: 0.85rem; padding: 6px 8px;">
+          </div>
+        </div>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <button type="button" onclick="closeModal('editPerkuliahanModal_{{ p.id }}')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Konfirmasi Hapus Perkuliahan -->
+<div id="deletePerkuliahanModal_{{ p.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 440px; text-align: center;">
+    <div style="width: 54px; height: 54px; background: rgba(239, 68, 68, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; color: var(--accent-danger);">
+      <i class="fa-solid fa-triangle-exclamation" style="font-size: 26px;"></i>
+    </div>
+    <h3 style="margin-bottom: 8px;">Konfirmasi Batalkan Penugasan</h3>
+    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">
+      Apakah Anda yakin ingin membatalkan penugasan <b>{{ p.mata_kuliah.name }}</b> untuk dosen <b>{{ p.lecturer.full_name }}</b> di kelas <b>{{ p.kelas.name }}</b>?
+    </p>
+    <form action="/admin/perkuliahan/{{ p.id }}/delete" method="POST" style="margin: 0;">
+      <div style="display: flex; gap: 12px; justify-content: center;">
+        <button type="button" onclick="closeModal('deletePerkuliahanModal_{{ p.id }}')" class="btn btn-outline" style="min-width: 100px;">Batal</button>
+        <button type="submit" class="btn btn-danger" style="min-width: 100px;">Ya, Batalkan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+
+{% for e in enrollments %}
+<!-- Modal Edit Enrollment Mahasiswa -->
+<div id="editEnrollModal_{{ e.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content">
+    <h3 style="margin-bottom: 16px;">Edit Keanggotaan Kelas Mahasiswa</h3>
+    <form action="/admin/enrollment/{{ e.id }}/update" method="POST">
+      <div class="form-group">
+        <label>Pilih Mahasiswa</label>
+        <select name="mahasiswa_id" class="form-control" required>
+          {% for m in mhs_list %}
+            <option value="{{ m.id }}" {% if m.id == e.mahasiswa_id %}selected{% endif %}>{{ m.full_name }} ({{ m.id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Pilih Kelas Tujuan</label>
+        <select name="kelas_id" class="form-control" required>
+          {% for k in kelas_list %}
+            <option value="{{ k.id }}" {% if k.id == e.kelas_id %}selected{% endif %}>{{ k.name }} (Angkatan {{ k.angkatan }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tahun Ajaran</label>
+        <input type="text" name="tahun_ajaran" class="form-control" value="{{ e.tahun_ajaran }}" required>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <button type="button" onclick="closeModal('editEnrollModal_{{ e.id }}')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Konfirmasi Hapus Enrollment -->
+<div id="deleteEnrollModal_{{ e.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 440px; text-align: center;">
+    <div style="width: 54px; height: 54px; background: rgba(239, 68, 68, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; color: var(--accent-danger);">
+      <i class="fa-solid fa-triangle-exclamation" style="font-size: 26px;"></i>
+    </div>
+    <h3 style="margin-bottom: 8px;">Konfirmasi Keluarkan Mahasiswa</h3>
+    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">
+      Apakah Anda yakin ingin mengeluarkan mahasiswa <b>{{ e.mahasiswa.full_name }}</b> dari kelas <b>{{ e.kelas.name }}</b>?
+    </p>
+    <form action="/admin/enrollment/{{ e.id }}/delete" method="POST" style="margin: 0;">
+      <div style="display: flex; gap: 12px; justify-content: center;">
+        <button type="button" onclick="closeModal('deleteEnrollModal_{{ e.id }}')" class="btn btn-outline" style="min-width: 100px;">Batal</button>
+        <button type="submit" class="btn btn-danger" style="min-width: 100px;">Ya, Keluarkan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+
+<!-- Modal Form Penugasan -->
+<div id="addPerkuliahanModal" class="modal-backdrop" style="display: none;">
+  <div class="modal-content">
+    <h3 style="margin-bottom: 16px;">Buat Penugasan Perkuliahan</h3>
+    <form action="/admin/perkuliahan/create" method="POST">
+      <div class="form-group">
+        <label>Pilih Mata Kuliah</label>
+        <select name="mata_kuliah_id" class="form-control" required>
+          {% for mk in mk_list %}
+            <option value="{{ mk.id }}">{{ mk.kode_mk }} - {{ mk.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Pilih Dosen Pengampu</label>
+        <select name="lecturer_id" class="form-control" required>
+          {% for d in dosen_list %}
+            <option value="{{ d.id }}">{{ d.full_name }} ({{ d.id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Pilih Kelas Tujuan</label>
+        <select name="kelas_id" class="form-control" required>
+          {% for k in kelas_list %}
+            <option value="{{ k.id }}">{{ k.name }} (Angkatan {{ k.angkatan }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label>Semester Aktif</label>
+          <input type="text" name="semester_aktif" class="form-control" value="Ganjil" required>
+        </div>
+        <div class="form-group">
+          <label>Tahun Ajaran</label>
+          <input type="text" name="tahun_ajaran" class="form-control" value="2025/2026" required>
+        </div>
+      </div>
+      <div style="margin-top: 10px; margin-bottom: 8px; padding: 12px 14px; background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+        <label style="font-weight: 700; font-size: 0.85rem; color: var(--text-primary); display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
+          <i class="fa-regular fa-clock" style="color: #4f46e5;"></i> Jadwal Mata Kuliah
+        </label>
+        <div style="display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 10px;">
+          <div>
+            <label style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 3px; display: block;">Hari Kuliah</label>
+            <select name="hari" class="form-control" style="font-size: 0.85rem; padding: 6px 10px;">
+              <option value="">-- Pilih Hari --</option>
+              <option value="Senin">Senin</option>
+              <option value="Selasa">Selasa</option>
+              <option value="Rabu">Rabu</option>
+              <option value="Kamis">Kamis</option>
+              <option value="Jumat">Jumat</option>
+              <option value="Sabtu">Sabtu</option>
+              <option value="Minggu">Minggu</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 3px; display: block;">Jam Mulai</label>
+            <input type="time" name="jam_mulai" class="form-control" style="font-size: 0.85rem; padding: 6px 8px;">
+          </div>
+          <div>
+            <label style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 3px; display: block;">Jam Selesai</label>
+            <input type="time" name="jam_selesai" class="form-control" style="font-size: 0.85rem; padding: 6px 8px;">
+          </div>
+        </div>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <button type="button" onclick="closeModal('addPerkuliahanModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Penugasan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Form Enrollment -->
+<div id="addEnrollModal" class="modal-backdrop" style="display: none;">
+  <div class="modal-content">
+    <h3 style="margin-bottom: 16px;">Daftarkan Mahasiswa ke Kelas</h3>
+    <form action="/admin/enrollment/create" method="POST">
+      <div class="form-group">
+        <label>Pilih Mahasiswa</label>
+        <select name="mahasiswa_id" class="form-control" required>
+          {% for m in mhs_list %}
+            <option value="{{ m.id }}">{{ m.full_name }} ({{ m.id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Pilih Kelas Tujuan</label>
+        <select name="kelas_id" class="form-control" required>
+          {% for k in kelas_list %}
+            <option value="{{ k.id }}">{{ k.name }} (Angkatan {{ k.angkatan }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tahun Ajaran</label>
+        <input type="text" name="tahun_ajaran" class="form-control" value="2025/2026" required>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <button type="button" onclick="closeModal('addEnrollModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary">Daftarkan Mahasiswa</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

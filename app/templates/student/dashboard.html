@@ -1,0 +1,949 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Saya — Student CogniRetain{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+.content-body {
+  padding: 16px 18px 28px 18px !important;
+}
+
+.chart-container-card {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: border-color 0.2s ease;
+}
+
+.chart-container-card:hover {
+  border-color: rgba(99, 102, 241, 0.45);
+  box-shadow: none !important;
+}/* Hero Welcome Banner on Desktop: Spacious & Luxurious */
+.hero-welcome-banner {
+  background: linear-gradient(135deg, #3730a3, #4f46e5);
+  border-radius: var(--radius-lg);
+  padding: 28px 32px;
+  margin-bottom: 24px;
+  color: #ffffff;
+  box-shadow: none;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.kpi-stat-card,
+.dashboard-flat-master > div > .card,
+.dashboard-flat-master .kpi-stat-card {
+  padding: 20px 24px !important;
+}
+
+@media (max-width: 768px) {
+  .hero-welcome-banner {
+    padding: 16px 18px !important;
+    gap: 12px !important;
+    margin-bottom: 16px !important;
+  }
+  
+  .hero-welcome-banner h1 {
+    font-size: 1.35rem !important;
+    line-height: 1.25 !important;
+  }
+  
+  .kpi-stat-card,
+  .dashboard-flat-master > div > .card,
+  .dashboard-flat-master .kpi-stat-card {
+    padding: 16px 18px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-welcome-banner {
+    padding: 14px 16px !important;
+    gap: 10px !important;
+    margin-bottom: 14px !important;
+  }
+  
+  .hero-welcome-banner h1 {
+    font-size: 1.2rem !important;
+    line-height: 1.25 !important;
+  }
+  
+  .kpi-stat-card,
+  .dashboard-flat-master > div > .card,
+  .dashboard-flat-master .kpi-stat-card {
+    padding: 14px 16px !important;
+  }
+}
+
+/* Attempt History Cards */
+.attempt-history-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 640px) {
+  .attempt-history-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.attempt-history-card {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: all 0.2s ease;
+  position: relative;
+  box-shadow: none !important;
+}
+
+.attempt-history-card:hover {
+  border-color: var(--accent-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.08) !important;
+}
+
+.attempt-history-card.passed {
+  border-left: 4px solid #10b981;
+}
+
+.attempt-history-card.failed {
+  border-left: 4px solid #ef4444;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-flat-master">
+  <!-- Welcome Hero Banner (Flat Indigo Accent) -->
+  <div class="hero-welcome-banner">
+    <div style="position: relative; z-index: 2; max-width: 680px;">
+      <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.18); padding: 4px 14px; border-radius: 9999px; font-size: 0.8rem; font-weight: 700; color: #ffffff; margin-bottom: 10px; border: 1px solid rgba(255, 255, 255, 0.25);">
+        <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 13px; color: #fef08a;"></i> Workspace Mahasiswa
+      </div>
+      <h1 style="font-size: 1.85rem; font-weight: 900; color: #ffffff; margin: 0; line-height: 1.25; letter-spacing: -0.01em;">
+        Selamat datang, {{ current_user.full_name or current_user.username }}! 👋
+      </h1>
+      <p style="color: rgba(255, 255, 255, 0.9); margin-top: 8px; font-size: 0.92rem; font-weight: 500; line-height: 1.5; margin-bottom: 0;">
+        Pantau retensi memori, kerjakan daily review, dan lanjutkan pembelajaran adaptif Anda.
+      </p>
+    </div>
+
+    <div style="background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.3); padding: 8px 18px; border-radius: 9999px; font-weight: 800; color: #ffffff; display: flex; align-items: center; gap: 10px; position: relative; z-index: 2; box-shadow: none;">
+      <i class="fa-solid fa-fire-flame-curved" style="font-size: 18px; color: #fef08a;"></i> Streak Belajar: {{ streak_count }} Hari Berturut-turut!
+    </div>
+  </div>
+
+  <!-- Supporting Summary KPI Cards (2 Rows, 2 Cards Per Row) -->
+  <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 24px;">
+    
+    <div class="card kpi-stat-card" onclick="openRetentionModal()" style="display: flex; align-items: center; justify-content: space-between; border-left: 4px solid {% if not has_attempts %}#64748b{% elif metrics.retention_score >= 85 %}#10b981{% elif metrics.retention_score >= 70 %}#4f46e5{% else %}#f59e0b{% endif %}; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease;" title="Klik untuk melihat rincian retensi memori per mata kuliah">
+      <div>
+        <div style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">RETENSI MEMORI SAYA</div>
+        <div style="font-size: 1.9rem; font-weight: 900; color: {% if not has_attempts %}#64748b{% elif metrics.retention_score >= 85 %}#10b981{% elif metrics.retention_score >= 70 %}#4f46e5{% else %}#f59e0b{% endif %}; margin-top: 2px; line-height: 1.1;">
+          {% if has_attempts %}{{ metrics.retention_score }}%{% else %}0%{% endif %}
+        </div>
+        <div style="font-size: 0.76rem; font-weight: 700; margin-top: 4px; display: inline-flex; align-items: center; gap: 4px; color: {% if not has_attempts %}#64748b{% elif metrics.retention_score >= 85 %}#10b981{% elif metrics.retention_score >= 70 %}#4f46e5{% else %}#f59e0b{% endif %};">
+          {% if not has_attempts %}
+            <i class="fa-solid fa-circle-info" style="font-size: 13px;"></i> Belum Ada Data Kuis
+          {% elif metrics.retention_score >= 85 %}
+            <i class="fa-solid fa-circle-check" style="font-size: 13px;"></i> Memori Sangat Terjaga (Tinggi)
+          {% elif metrics.retention_score >= 70 %}
+            <i class="fa-solid fa-arrow-trend-up" style="font-size: 13px;"></i> Memori Cukup Baik (Stabil)
+          {% else %}
+            <i class="fa-solid fa-triangle-exclamation" style="font-size: 13px;"></i> Perlu Penguatan Memori
+          {% endif %}
+        </div>
+        <div style="margin-top: 10px;">
+          <button type="button" onclick="event.stopPropagation(); openRetentionModal();" style="font-size: 0.74rem; font-weight: 700; color: #ffffff; background: {% if not has_attempts %}#64748b{% elif metrics.retention_score >= 85 %}#10b981{% elif metrics.retention_score >= 70 %}#4f46e5{% else %}#f59e0b{% endif %}; border: none; border-radius: 8px; padding: 6px 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px {% if not has_attempts %}rgba(100, 116, 139, 0.25){% elif metrics.retention_score >= 85 %}rgba(16, 185, 129, 0.25){% elif metrics.retention_score >= 70 %}rgba(79, 70, 229, 0.25){% else %}rgba(245, 158, 11, 0.25){% endif %}; transition: all 0.2s ease;" onmouseover="this.style.filter='brightness(1.08)'; this.style.transform='translateY(-1px)';" onmouseout="this.style.filter='none'; this.style.transform='none';">
+            Lihat Rincian Per Mata Kuliah
+          </button>
+        </div>
+      </div>
+      <div style="width: 48px; height: 48px; border-radius: 14px; background: {% if not has_attempts %}rgba(148, 163, 184, 0.12){% elif metrics.retention_score >= 85 %}rgba(16, 185, 129, 0.12){% elif metrics.retention_score >= 70 %}rgba(79, 70, 229, 0.12){% else %}rgba(245, 158, 11, 0.12){% endif %}; display: flex; align-items: center; justify-content: center; color: {% if not has_attempts %}#64748b{% elif metrics.retention_score >= 85 %}#10b981{% elif metrics.retention_score >= 70 %}#4f46e5{% else %}#f59e0b{% endif %};">
+        <i class="fa-solid fa-brain" style="font-size: 20px;"></i>
+      </div>
+    </div>
+
+    <div class="card kpi-stat-card" style="display: flex; align-items: center; justify-content: space-between; border-left: 4px solid {% if has_schedules %}#10b981{% else %}#94a3b8{% endif %};">
+      <div>
+        <div style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">STABILITAS MEMORI (SM-2)</div>
+        <div style="font-size: 1.9rem; font-weight: 900; color: {% if has_schedules %}var(--text-primary){% else %}#64748b{% endif %}; margin-top: 2px; line-height: 1.1;">{{ metrics.memory_stability }}</div>
+        <div style="font-size: 0.76rem; color: {% if has_schedules %}#10b981{% else %}var(--text-muted){% endif %}; font-weight: 600; margin-top: 4px;">
+          {% if has_schedules %}Spaced Repetition Aktif{% else %}Belum Terjadwal{% endif %}
+        </div>
+      </div>
+      <div style="width: 48px; height: 48px; border-radius: 14px; background: {% if has_schedules %}rgba(16, 185, 129, 0.12){% else %}rgba(148, 163, 184, 0.12){% endif %}; display: flex; align-items: center; justify-content: center; color: {% if has_schedules %}#10b981{% else %}#64748b{% endif %};">
+        <i class="fa-solid fa-calendar-check" style="font-size: 20px;"></i>
+      </div>
+    </div>
+
+    <div class="card kpi-stat-card" style="display: flex; align-items: center; justify-content: space-between; border-left: 4px solid #6366f1;">
+      <div>
+        <div style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">TOTAL UJIAN SELESAI</div>
+        <div style="font-size: 1.9rem; font-weight: 900; color: var(--text-primary); margin-top: 2px; line-height: 1.1;">{{ metrics.total_quizzes_taken if (metrics.total_quizzes_taken is defined and metrics.total_quizzes_taken is not none) else (metrics.total_attempts if (metrics.total_attempts is defined and metrics.total_attempts is not none) else (test_attempts_history|length)) }} Kali</div>
+        <div style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600; margin-top: 4px;">Retrieval Practice</div>
+      </div>
+      <div style="width: 48px; height: 48px; border-radius: 14px; background: rgba(79, 70, 229, 0.12); display: flex; align-items: center; justify-content: center; color: #4f46e5;">
+        <i class="fa-solid fa-bolt" style="font-size: 20px;"></i>
+      </div>
+    </div>
+
+    <div class="card kpi-stat-card" style="display: flex; align-items: center; justify-content: space-between; border-left: 4px solid {% if metrics.due_reviews > 0 %}#ef4444{% else %}#10b981{% endif %};">
+      <div>
+        <div style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">KUIS PENGULANGAN DUE</div>
+        <div style="font-size: 1.9rem; font-weight: 900; color: {% if metrics.due_reviews > 0 %}#ef4444{% else %}#10b981{% endif %}; margin-top: 2px; line-height: 1.1;">{{ metrics.due_reviews }} Kuis</div>
+        <div style="font-size: 0.76rem; color: {% if metrics.due_reviews > 0 %}#ef4444{% else %}#10b981{% endif %}; font-weight: 700; margin-top: 4px;">
+          {% if metrics.due_reviews > 0 %}Perlu Dikerjakan Wajib{% else %}Semua Review Tuntas!{% endif %}
+        </div>
+      </div>
+      <div style="width: 48px; height: 48px; border-radius: 14px; background: {% if metrics.due_reviews > 0 %}rgba(239, 68, 68, 0.12){% else %}rgba(16, 185, 129, 0.12){% endif %}; display: flex; align-items: center; justify-content: center; color: {% if metrics.due_reviews > 0 %}#ef4444{% else %}#10b981{% endif %};">
+        <i class="fa-solid fa-clock" style="font-size: 20px;"></i>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- VISUALIZATION SECTION: MEMORY RETENTION DIAGRAM & SUBJECT MASTERY (Responsive Stack on Mobile) -->
+  <div class="dashboard-charts-grid">
+    
+    <!-- Chart 1: Kurva Retensi Memori (Spaced Repetition vs Ebbinghaus Forgetting Curve) -->
+    <div class="chart-container-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+            <span class="badge badge-success" style="font-size: 0.75rem; padding: 4px 10px;">
+              <i class="fa-solid fa-brain" style="font-size: 12px;"></i> METODE MAKE IT STICK
+            </span>
+            <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Kurva Daya Ingat & Spaced Repetition</span>
+          </div>
+          <h3 style="font-size: 1.25rem; font-weight: 900; color: var(--text-primary); margin: 0;">
+            Diagram Trajektori Retensi Memori Saya
+          </h3>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-muted); font-weight: 700;">
+            <span style="width: 12px; height: 12px; background: #4f46e5; border-radius: 3px; display: inline-block;"></span> Spaced Repetition
+            <span style="width: 12px; height: 2px; background: #ef4444; border-top: 2px dashed #ef4444; display: inline-block; margin-left: 8px;"></span> Tanpa Repetisi (Ebbinghaus)
+          </div>
+        </div>
+      </div>
+
+      <div style="position: relative; flex: 1; min-height: 260px; width: 100%; min-width: 0; overflow: hidden;">
+        <canvas id="studentRetentionChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Chart 2: Doughnut Chart: Retensi per Penguasaan Topik (Distribusi Pemahaman) -->
+    <div class="chart-container-card">
+      <div style="margin-bottom: 16px;">
+        <span class="badge badge-primary" style="font-size: 0.75rem; padding: 4px 10px; margin-bottom: 4px; display: inline-block;">
+          DISTRIBUSI PEMAHAMAN
+        </span>
+        <h3 style="font-size: 1.15rem; font-weight: 900; color: var(--text-primary); margin: 4px 0 0 0;">
+          Tingkat Retensi Saya
+        </h3>
+      </div>
+
+      <div style="position: relative; flex: 1; min-height: 180px; max-height: 220px; width: 100%; min-width: 0; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+        <canvas id="studentMasteryRadarChart" style="max-height: 200px; max-width: 100%; width: 100% !important;"></canvas>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-color);">
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
+          <span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--text-primary);">
+            <span style="width: 10px; height: 10px; background: #10b981; border-radius: 50%;"></span> Sangat Baik (≥85%)
+          </span>
+          <strong style="color: #10b981;">{{ student_mastery_stats.high }}%</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
+          <span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--text-primary);">
+            <span style="width: 10px; height: 10px; background: #6366f1; border-radius: 50%;"></span> Cukup Baik (70-84%)
+          </span>
+          <strong style="color: #6366f1;">{{ student_mastery_stats.mid }}%</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
+          <span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--text-primary);">
+            <span style="width: 10px; height: 10px; background: #f59e0b; border-radius: 50%;"></span> Perlu Repetisi (<70%)
+          </span>
+          <strong style="color: #f59e0b;">{{ student_mastery_stats.low }}%</strong>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<!-- Mandatory In-Class Task Blocking Modal -->
+{% if active_in_class_task %}
+<div id="blockingInClassTaskModal" class="modal-backdrop" data-prevent-close="true" style="display: flex; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 99999; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;">
+  <div class="modal-content" style="max-width: 580px; width: 100%; max-height: 90vh; overflow-y: auto; text-align: left; border: 1.5px solid rgba(245, 158, 11, 0.5); border-radius: var(--radius-lg); padding: 30px 28px; background: #ffffff; box-shadow: 0 25px 50px -12px rgba(245, 158, 11, 0.4); position: relative;">
+    
+    <!-- Top accent bar -->
+    <div style="position: absolute; top: 0; left: 0; right: 0; height: 5px; background: linear-gradient(90deg, #f59e0b, #eab308, #4f46e5);"></div>
+
+    <!-- Header Badges -->
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
+      <span style="display: inline-flex; align-items: center; gap: 6px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #b45309; padding: 4px 14px; border-radius: 9999px; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;">
+        <i class="fa-solid fa-chalkboard-user"></i> TUGAS SESI KELAS AKTIF
+      </span>
+      <div id="inClassCountdownBadge" style="display: inline-flex; align-items: center; gap: 6px; background: rgba(79, 70, 229, 0.08); color: #4f46e5; border: 1px solid rgba(79, 70, 229, 0.25); padding: 4px 12px; border-radius: 9999px; font-size: 0.8rem; font-weight: 700;">
+        <i class="fa-regular fa-clock" style="font-size: 13px;"></i>
+        <span id="inClassRemainingText">Sisa waktu kelas: {{ active_in_class_task.remaining_minutes }} menit</span>
+      </div>
+    </div>
+
+    <!-- Task Title & Course Info -->
+    <h2 style="color: var(--text-primary); font-weight: 900; font-size: 1.45rem; margin: 0 0 8px 0; line-height: 1.35;">
+      {{ active_in_class_task.judul }}
+    </h2>
+
+    <div style="font-size: 0.86rem; color: var(--text-secondary); margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+      <span style="color: #4f46e5; font-weight: 700;">
+        <i class="fa-solid fa-book-bookmark" style="margin-right: 4px;"></i> {{ active_in_class_task.course_name }} ({{ active_in_class_task.course_code }})
+      </span>
+      <span style="color: var(--border-color);">|</span>
+      <span><i class="fa-solid fa-user-tie" style="color: var(--text-muted); margin-right: 4px;"></i> {{ active_in_class_task.lecturer_name }}</span>
+      <span style="color: var(--border-color);">|</span>
+      <span><i class="fa-solid fa-school" style="color: var(--text-muted); margin-right: 4px;"></i> Kelas {{ active_in_class_task.kelas_name }}</span>
+    </div>
+
+    <!-- Notice Box -->
+    <div style="background: rgba(245, 158, 11, 0.08); border-left: 4px solid #f59e0b; border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 16px; font-size: 0.83rem; color: #92400e; line-height: 1.5;">
+      <strong>Pemberitahuan Sesi Kelas:</strong> Tugas ini diterbitkan pada jadwal mata kuliah (<strong>{{ active_in_class_task.hari }}, {{ active_in_class_task.jam_mulai }} - {{ active_in_class_task.jam_selesai }}</strong>). Selama jam perkuliahan berlangsung, menu lain dikunci hingga Anda mengumpulkan tugas atau jam kuliah selesai.
+    </div>
+
+    <!-- Task Instructions Box -->
+    <div style="background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 18px;">
+      <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px;">Instruksi Pengerjaan:</div>
+      <div style="font-size: 0.9rem; color: var(--text-primary); line-height: 1.55; white-space: pre-line;">{{ active_in_class_task.deskripsi }}</div>
+    </div>
+
+    {% if active_in_class_task.target_materi_url %}
+    <div style="margin-bottom: 18px;">
+      <a href="{{ active_in_class_task.target_materi_url }}" target="_blank" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.84rem; font-weight: 700; color: #4f46e5; text-decoration: none; padding: 6px 12px; background: rgba(79, 70, 229, 0.08); border: 1px solid rgba(79, 70, 229, 0.2); border-radius: var(--radius-sm);">
+        <i class="fa-solid fa-arrow-up-right-from-square"></i> Baca Materi Pembelajaran Terkait (Buka di Tab Baru)
+      </a>
+    </div>
+    {% endif %}
+
+    <!-- Direct Upload Form -->
+    <form action="/student/tugas/{{ active_in_class_task.id }}/upload" method="POST" enctype="multipart/form-data" id="inClassUploadForm">
+      <input type="hidden" name="from_modal" value="1">
+      
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; display: block;">
+          Pilih Berkas Tugas (PDF atau DOCX) <span style="color: #ef4444;">*</span>
+        </label>
+        <div style="border: 2px dashed rgba(79, 70, 229, 0.4); border-radius: var(--radius-md); padding: 18px; text-align: center; background: rgba(79, 70, 229, 0.02); cursor: pointer; transition: all 0.2s ease;" onclick="document.getElementById('inClassFileInput').click()">
+          <i class="fa-solid fa-cloud-arrow-up" style="font-size: 30px; color: #4f46e5; margin-bottom: 6px;"></i>
+          <div id="inClassFileLabel" style="font-size: 0.9rem; font-weight: 700; color: var(--text-primary);">Klik untuk memilih berkas tugas</div>
+          <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 3px;">Format berkas .pdf atau .docx (Ukuran 1 s.d. 10 MB)</div>
+          <input type="file" id="inClassFileInput" name="file" accept=".pdf,.docx" style="display: none;" onchange="handleInClassFileChange(this)" required>
+        </div>
+      </div>
+
+      <button type="submit" id="btnSubmitInClassTask" class="btn btn-primary" style="width: 100%; box-sizing: border-box; padding: 13px 18px; font-size: 0.95rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--radius-md); background: linear-gradient(135deg, #4f46e5, #6366f1); color: #ffffff; border: none; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3); cursor: pointer;">
+        <i class="fa-solid fa-paper-plane" style="font-size: 15px;"></i> Kumpulkan Tugas Sekarang
+      </button>
+    </form>
+
+    <!-- Log Out Option -->
+    <div style="margin-top: 16px; border-top: 1px solid rgba(226, 232, 240, 0.8); padding-top: 12px; text-align: center;">
+      <a href="/auth/logout" 
+         style="color: var(--text-muted); font-size: 0.84rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 14px; border-radius: var(--radius-sm); transition: all 0.2s ease;">
+        <i class="fa-solid fa-right-from-bracket" style="font-size: 13px;"></i> Log Out
+      </a>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function handleInClassFileChange(input) {
+  const label = document.getElementById('inClassFileLabel');
+  if (input.files && input.files[0]) {
+    const f = input.files[0];
+    const sizeMb = (f.size / (1024 * 1024)).toFixed(2);
+    label.innerHTML = `<span style="color: #4f46e5;">📄 ${f.name}</span> <span style="font-size: 0.78rem; color: var(--text-muted);">(${sizeMb} MB)</span>`;
+  } else {
+    label.textContent = 'Klik untuk memilih berkas tugas';
+  }
+}
+
+// Live Countdown and Auto-Dismiss at Class End Time
+(function() {
+  const endTimeStr = "{{ active_in_class_task.jam_selesai }}"; // e.g. "10:00"
+  if (!endTimeStr) return;
+
+  function updateInClassTimer() {
+    const now = new Date();
+    const parts = endTimeStr.split(':');
+    if (parts.length < 2) return;
+
+    const targetDate = new Date();
+    targetDate.setHours(parseInt(parts[0], 10), parseInt(parts[1], 10), 0, 0);
+
+    const diffMs = targetDate - now;
+    if (diffMs <= 0) {
+      const badgeText = document.getElementById('inClassRemainingText');
+      if (badgeText) badgeText.textContent = "Jam kelas telah selesai";
+      // Auto-reload to dismiss modal and restore full access
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
+      return;
+    }
+
+    const totalSec = Math.floor(diffMs / 1000);
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+
+    const badgeText = document.getElementById('inClassRemainingText');
+    if (badgeText) {
+      badgeText.textContent = `Sisa waktu kelas: ${mins}m ${secs < 10 ? '0' : ''}${secs}s`;
+    }
+  }
+
+  updateInClassTimer();
+  setInterval(updateInClassTimer, 1000);
+})();
+</script>
+{% endif %}
+
+<!-- Mandatory Daily Review Spaced Repetition Blocking Modal (FR-35B) -->
+{% if due_daily_review and due_schedules %}
+<div id="blockingDailyReviewModal" class="modal-backdrop" data-prevent-close="true" style="display: flex; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 99999; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;">
+  <div class="modal-content" style="max-width: 540px; width: 100%; text-align: center; border: 1.5px solid rgba(239, 68, 68, 0.4); border-radius: var(--radius-lg); padding: 34px 28px; background: #ffffff; box-shadow: 0 25px 50px -12px rgba(239, 68, 68, 0.35); position: relative; overflow: hidden;">
+    
+    <!-- Decorative top accent bar -->
+    <div style="position: absolute; top: 0; left: 0; right: 0; height: 5px; background: linear-gradient(90deg, #ef4444, #f43f5e, #dc2626);"></div>
+
+    <!-- Shield Icon with subtle glow -->
+    <div style="width: 68px; height: 68px; background: rgba(239, 68, 68, 0.12); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 4px auto 16px auto; color: #ef4444; border: 2px solid rgba(239, 68, 68, 0.25); box-shadow: 0 0 20px rgba(239, 68, 68, 0.2);">
+      <i class="fa-solid fa-shield-halved" style="font-size: 32px;"></i>
+    </div>
+
+    <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.25); color: #dc2626; padding: 4px 14px; border-radius: 9999px; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px;">
+      <i class="fa-solid fa-triangle-exclamation" style="font-size: 11px;"></i> DAILY REVIEW JATUH TEMPO
+    </div>
+
+    <h2 style="color: var(--text-primary); font-weight: 900; font-size: 1.5rem; margin: 0 0 10px 0; line-height: 1.3;">
+      Wajib Kerjakan Kuis Pengulangan!
+    </h2>
+
+    <p style="color: var(--text-secondary); font-size: 0.92rem; line-height: 1.55; margin-bottom: 20px;">
+      Anda memiliki <strong style="color: #dc2626;">{{ due_schedules|length }} materi pengulangan</strong> (Spaced Repetition) yang telah memasuki masa tenggat lupa. Anda wajib menyelesaikan tes pengulangan ini terlebih dahulu sebelum dapat mengakses materi baru, kelas, tugas, dan fitur lainnya.
+    </p>
+
+    <!-- Highlighted Due Segment Card -->
+    {% set first_due = due_schedules[0] %}
+    <div style="background: rgba(248, 250, 252, 0.9); border: 1.5px solid rgba(239, 68, 68, 0.22); border-left: 4px solid #ef4444; border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 22px; text-align: left;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; flex-wrap: wrap; gap: 6px;">
+        <span style="font-size: 0.76rem; font-weight: 800; color: #dc2626; text-transform: uppercase; display: inline-flex; align-items: center; gap: 5px;">
+          <i class="fa-solid fa-book-bookmark"></i> {{ first_due.course_name or 'Mata Kuliah' }}
+        </span>
+        <span style="font-size: 0.74rem; font-weight: 700; color: #ef4444; background: rgba(239, 68, 68, 0.1); padding: 2px 8px; border-radius: 4px;">
+          Jatuh Tempo
+        </span>
+      </div>
+      <div style="font-size: 1.04rem; font-weight: 800; color: var(--text-primary); margin-bottom: 6px; line-height: 1.35;">
+        {{ first_due.segment_title or ('Kuis ' ~ first_due.segment_level|upper ~ ' #' ~ first_due.segment_ref_id) }}
+      </div>
+      <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+        <i class="fa-solid fa-clock-rotate-left" style="color: #ef4444; font-size: 11px;"></i>
+        <span>Tenggat Review: <strong>{{ first_due.next_review | format_datetime }}</strong></span>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <a href="/student/daily-review/materi/{{ first_due.segment_level }}/{{ first_due.segment_ref_id }}" 
+         class="btn btn-danger" 
+         style="width: 100%; box-sizing: border-box; padding: 12px 18px; font-size: 0.95rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--radius-md); text-decoration: none; background: linear-gradient(135deg, #ef4444, #dc2626); color: #ffffff; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3); border: none;">
+        <i class="fa-solid fa-pen-to-square" style="font-size: 15px;"></i> Kerjakan Kuis Sekarang
+      </a>
+
+      {% if due_schedules|length > 1 %}
+      <a href="/student/daily-review" 
+         class="btn" 
+         style="width: 100%; box-sizing: border-box; padding: 11px 18px; font-size: 0.88rem; font-weight: 700; border-radius: var(--radius-md); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, #4f46e5, #6366f1); color: #ffffff; border: none; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25);">
+        <i class="fa-solid fa-list-check" style="font-size: 14px;"></i> Lihat Semua Kuis Jatuh Tempo ({{ due_schedules|length }})
+      </a>
+      {% endif %}
+    </div>
+
+    <!-- Log Out Option -->
+    <div style="margin-top: 14px; border-top: 1px solid rgba(226, 232, 240, 0.8); padding-top: 12px;">
+      <a href="/auth/logout" 
+         style="color: #ef4444; font-size: 0.86rem; font-weight: 800; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 14px; border-radius: var(--radius-sm); transition: all 0.2s ease;"
+         onmouseover="this.style.color='#dc2626'; this.style.background='rgba(239, 68, 68, 0.08)';"
+         onmouseout="this.style.color='#ef4444'; this.style.background='transparent';">
+        <i class="fa-solid fa-right-from-bracket" style="font-size: 13px;"></i> Log Out
+      </a>
+    </div>
+
+  </div>
+</div>
+{% endif %}
+
+<!-- Enrolled Courses & Learning Modules Grid -->
+<div style="margin-bottom: 32px;">
+  <h3 style="margin-bottom: 16px; font-weight: 800;">Mata Kuliah & Modul Pembelajaran</h3>
+  <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px;">
+    {% for p in perkuliahan_list %}
+      {% for mod in p.modules if mod.is_active %}
+        <div class="module-card-premium" id="student-dash-module-{{ mod.id }}" data-module-id="{{ mod.id }}">
+          <div style="padding: 24px; display: flex; flex-direction: column; justify-content: space-between; flex: 1;">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+                <div class="module-avatar-icon">
+                  <i class="fa-solid fa-book-bookmark" style="font-size: 20px;"></i>
+                </div>
+                <div style="display: flex; gap: 6px;">
+                  <span class="module-stat-pill pill-cyan">Kelas {{ p.kelas.name }}</span>
+                </div>
+              </div>
+              
+              <h4 class="module-card-title" style="margin-bottom: 8px;">{{ mod.title }}</h4>
+
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+                <span class="module-stat-pill pill-indigo">
+                  <i class="fa-solid fa-book-open" style="font-size: 11px;"></i> {{ mod.chapters|length }} Bab
+                </span>
+                <span class="module-stat-pill pill-emerald">
+                  <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 11px;"></i> Materi Aktif
+                </span>
+              </div>
+
+              <!-- Date & Time (Clean, Under Bab, No Container, No 'Diupload') -->
+              <div style="display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--text-muted); font-weight: 600; margin-bottom: 12px;">
+                <i class="fa-regular fa-clock" style="font-size: 11px; color: var(--text-muted);"></i>
+                <span>{{ mod.created_at|format_datetime }}</span>
+              </div>
+            </div>
+
+            <div style="border-top: 1px solid rgba(226, 232, 240, 0.6); padding-top: 16px; margin-top: 14px;">
+              {% if mod.chapters and mod.chapters[0].subchapters %}
+                {% set first_sub = mod.chapters[0].subchapters[0] %}
+                <a href="/student/materi/{{ first_sub.id }}" class="module-cta-btn" style="justify-content: center !important;">
+                  <span style="display: inline-flex; align-items: center; gap: 6px;"><i class="fa-solid fa-book-open" style="font-size: 14px;"></i> Mulai Membaca Materi</span>
+                </a>
+              {% else %}
+                <button class="module-cta-btn cta-outline" disabled style="opacity: 0.6; cursor: not-allowed;">Materi Belum Tersedia</button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <div class="card" style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 40px;">
+        Belum ada perkuliahan yang diikuti.
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+  <!-- Riwayat 5 Kuis Terakhir -->
+  <div style="margin-bottom: 32px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px;">
+      <div>
+        <h3 style="display: flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+          <i class="fa-solid fa-clock-rotate-left" style="color: var(--accent-primary);"></i> Riwayat 5 Kuis Terakhir
+        </h3>
+        <p style="font-size: 0.86rem; color: var(--text-muted); margin: 4px 0 0 0; font-weight: 500;">
+          Evaluasi pemahaman dan pencapaian retensi memori dari pengerjaan kuis terbaru.
+        </p>
+      </div>
+      {% if test_attempts_history %}
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <span class="badge badge-info" style="font-size: 0.8rem; font-weight: 800; padding: 6px 12px;">
+          Menampilkan {{ [test_attempts_history|length, 5]|min }} dari {{ test_attempts_history|length }} Kuis
+        </span>
+        <a href="/admin/users/{{ current_user.id }}/profile" class="btn btn-outline" style="font-size: 0.82rem; font-weight: 700; padding: 6px 14px; border-radius: var(--radius-sm); display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
+          Lihat Semua Riwayat <i class="fa-solid fa-arrow-right" style="font-size: 11px;"></i>
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if test_attempts_history %}
+    <div class="attempt-history-grid">
+      {% for att in test_attempts_history[:5] %}
+      <div class="attempt-history-card {% if att.is_passed %}passed{% else %}failed{% endif %}">
+        <div>
+          <!-- Top Header: Course Pill & Time -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
+            <span class="badge badge-info" style="font-size: 0.76rem; font-weight: 800; display: inline-flex; align-items: center; gap: 5px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              <i class="fa-solid fa-graduation-cap" style="font-size: 11px;"></i> {{ att.course_name or 'Mata Kuliah' }}
+            </span>
+            <span style="font-size: 0.74rem; color: var(--text-muted); font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+              <i class="fa-regular fa-clock" style="font-size: 11px;"></i> {{ att.created_at | format_datetime }}
+            </span>
+          </div>
+
+          <!-- Exam Title -->
+          <h4 style="font-size: 1rem; font-weight: 800; color: var(--text-primary); margin: 0 0 8px 0; line-height: 1.35;">
+            {{ att.title }}
+          </h4>
+
+          <!-- Meta info: Level & Correct Answers -->
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
+            <span class="badge badge-outline" style="font-size: 0.72rem; text-transform: uppercase; font-weight: 700;">
+              Level: {{ att.segment_level }}
+            </span>
+            <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
+              <i class="fa-solid fa-circle-check" style="color: var(--accent-success); font-size: 12px;"></i> {{ att.correct_count }}/{{ att.total_questions }} Soal Benar
+            </span>
+          </div>
+        </div>
+
+        <!-- Bottom Row: Status Badge & Action Button -->
+        <div style="border-top: 1px solid rgba(226, 232, 240, 0.7); padding-top: 12px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <div>
+            {% if att.is_passed %}
+              <span class="badge badge-success" style="font-size: 0.78rem; font-weight: 800; padding: 4px 10px; display: inline-flex; align-items: center;">
+                LULUS ({{ att.score_percentage }}%)
+              </span>
+            {% else %}
+              <span class="badge badge-danger" style="font-size: 0.78rem; font-weight: 800; padding: 4px 10px; display: inline-flex; align-items: center;">
+                TIDAK LULUS ({{ att.score_percentage }}%)
+              </span>
+            {% endif %}
+          </div>
+
+          <a href="/student/history/{{ att.id }}" class="btn" style="background: #4f46e5; color: #ffffff !important; font-size: 0.8rem; font-weight: 700; padding: 6px 14px; border-radius: var(--radius-sm); display: inline-flex; align-items: center; gap: 6px; text-decoration: none; border: none; box-shadow: none; transition: background 0.15s ease;" title="Lihat rincian soal & evaluasi">
+            <i class="fa-solid fa-eye" style="font-size: 12px; color: #ffffff !important;"></i> Detail Hasil
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card" style="text-align: center; color: var(--text-muted); padding: 36px; border-radius: var(--radius-lg); background: #ffffff; border: 1px solid var(--border-color); box-shadow: none;">
+      <i class="fa-solid fa-clock-rotate-left" style="font-size: 32px; margin-bottom: 10px; color: var(--text-muted); opacity: 0.6;"></i>
+      <h4 style="color: var(--text-primary); font-weight: 700; margin-bottom: 4px;">Belum Ada Riwayat Kuis</h4>
+      <p style="font-size: 0.85rem; margin: 0;">Belum ada riwayat pengerjaan kuis yang tercatat. Selesaikan kuis subbab atau daily review untuk melihat riwayat di sini.</p>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Chart 1: Student Retention Line Chart (Spaced Repetition vs Ebbinghaus)
+  const ctxRetention = document.getElementById('studentRetentionChart');
+  if (ctxRetention) {
+    const canvasCtx = ctxRetention.getContext('2d');
+    
+    // Gradient fill for Spaced Repetition Line
+    const lineGradient = canvasCtx.createLinearGradient(0, 0, 0, 260);
+    lineGradient.addColorStop(0, 'rgba(79, 70, 229, 0.35)');
+    lineGradient.addColorStop(1, 'rgba(79, 70, 229, 0.0)');
+
+    new Chart(ctxRetention, {
+      type: 'line',
+      data: {
+        labels: {{ chart_labels | tojson }},
+        datasets: [
+          {
+            label: 'Retensi Dengan Spaced Repetition',
+            data: {{ chart_scores | tojson }},
+            borderColor: '#4f46e5',
+            backgroundColor: lineGradient,
+            borderWidth: 3,
+            fill: true,
+            tension: 0.35,
+            pointBackgroundColor: '#4f46e5',
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
+            pointRadius: 5,
+            pointHoverRadius: 7
+          },
+          {
+            label: 'Kurva Lupa Ebbinghaus (Tanpa Repetisi)',
+            data: {{ ebbinghaus_scores | tojson }},
+            borderColor: '#ef4444',
+            borderWidth: 2,
+            borderDash: [6, 6],
+            fill: false,
+            tension: 0.4,
+            pointRadius: 0
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1e1b4b',
+            titleFont: { size: 13, weight: 'bold' },
+            bodyFont: { size: 12 },
+            padding: 12,
+            cornerRadius: 8,
+            callbacks: {
+              label: function(context) {
+                return context.dataset.label + ': ' + context.parsed.y + '%';
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { font: { weight: '600', size: 11 }, color: '#64748b' }
+          },
+          y: {
+            min: 0,
+            max: 100,
+            ticks: {
+              stepSize: 20,
+              font: { weight: '600', size: 11 },
+              color: '#64748b',
+              callback: function(value) { return value + '%'; }
+            },
+            grid: { color: 'rgba(226, 232, 240, 0.6)' }
+          }
+        }
+      }
+    });
+  }
+
+  // Chart 2: Student Mastery Doughnut Chart
+  const ctxRadar = document.getElementById('studentMasteryRadarChart');
+  if (ctxRadar) {
+    const hasAttempts = {{ 1 if has_attempts else 0 }};
+    const masteryData = hasAttempts 
+      ? [{{ student_mastery_stats.high }}, {{ student_mastery_stats.mid }}, {{ student_mastery_stats.low }}]
+      : [0, 0, 100];
+    const masteryColors = hasAttempts
+      ? ['#10b981', '#6366f1', '#f59e0b']
+      : ['#e2e8f0', '#e2e8f0', '#cbd5e1'];
+    const masteryLabels = hasAttempts
+      ? ['Sangat Baik (≥85%)', 'Cukup Baik (70-84%)', 'Perlu Repetisi (<70%)']
+      : ['Belum Ada Aktivitas'];
+
+    new Chart(ctxRadar, {
+      type: 'doughnut',
+      data: {
+        labels: masteryLabels,
+        datasets: [{
+          data: masteryData,
+          backgroundColor: masteryColors,
+          borderWidth: 3,
+          borderColor: 'var(--bg-card)',
+          hoverOffset: hasAttempts ? 6 : 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            enabled: !!hasAttempts,
+            backgroundColor: '#1e1b4b',
+            callbacks: {
+              label: function(context) {
+                return ' ' + context.label + ': ' + context.parsed + '%';
+              }
+            }
+          }
+        },
+        cutout: '72%'
+      }
+    });
+  }
+});
+
+window.openRetentionModal = function() {
+  const modal = document.getElementById('retentionDetailModal');
+  if (modal) {
+    modal.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+  }
+};
+
+window.closeRetentionModal = function() {
+  const modal = document.getElementById('retentionDetailModal');
+  if (modal) {
+    modal.style.display = 'none';
+    document.body.style.overflow = '';
+  }
+};
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    closeRetentionModal();
+  }
+});
+</script>
+
+<!-- Modal Daftar Retensi Memori Per Mata Kuliah -->
+<div id="retentionDetailModal" class="modal-backdrop" style="display: none;" onclick="if(event.target===this) closeRetentionModal();">
+  <div class="retention-modal-dialog">
+    
+    <!-- Modal Header -->
+    <div class="retention-modal-header" style="padding: 20px 24px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);">
+      <div style="display: flex; align-items: flex-start; gap: 12px; flex: 1; min-width: 0;">
+        <div style="width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, rgba(79, 70, 229, 0.15), rgba(99, 102, 241, 0.08)); border: 1px solid rgba(79, 70, 229, 0.2); color: var(--accent-primary); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.1);">
+          <i class="fa-solid fa-brain"></i>
+        </div>
+        <div style="flex: 1; min-width: 0;">
+          <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--text-primary); margin: 0 0 3px 0; line-height: 1.25; letter-spacing: -0.01em;">
+            Daftar Retensi Memori Per Mata Kuliah
+          </h3>
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0; line-height: 1.35;">
+            Rincian capaian retensi memori jangka panjang Anda berdasarkan hasil kuis pada setiap mata kuliah perkuliahan.
+          </p>
+        </div>
+      </div>
+      <button type="button" onclick="closeRetentionModal()" title="Tutup Modal" style="width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border-color); background: #ffffff; color: var(--text-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease; flex-shrink: 0;" onmouseover="this.style.background='#f1f5f9'; this.style.color='#0f172a'; this.style.transform='scale(1.05)';" onmouseout="this.style.background='#ffffff'; this.style.color='var(--text-muted)'; this.style.transform='scale(1)';">
+        <i class="fa-solid fa-xmark" style="font-size: 15px;"></i>
+      </button>
+    </div>
+
+    <!-- Summary Chip Bar -->
+    <div class="retention-summary-strip" style="padding: 12px 24px; background: #f8fafc; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; font-size: 0.82rem;">
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <span class="badge badge-primary" style="font-weight: 800; font-size: 0.74rem; padding: 4px 10px;">
+          {{ course_retentions|length if course_retentions is defined else 0 }} Mata Kuliah Terdaftar
+        </span>
+        <span style="color: var(--text-muted);">•</span>
+        <span style="font-weight: 700; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 5px;">
+          Rata-rata Global:
+          <span style="font-weight: 900; color: {% if not has_attempts %}#64748b{% elif metrics.retention_score >= 85 %}#10b981{% elif metrics.retention_score >= 70 %}#4f46e5{% else %}#f59e0b{% endif %}; background: #ffffff; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border-color);">
+            {{ metrics.retention_score }}%
+          </span>
+        </span>
+      </div>
+      <div style="font-size: 0.76rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px;">
+        <i class="fa-solid fa-circle-info" style="color: var(--accent-primary);"></i> Klik "Buka Materi" untuk mempelajari materi terkait
+      </div>
+    </div>
+
+    <!-- Modal Body: Scrollable Course Cards -->
+    <div class="retention-modal-body" style="padding: 22px 28px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; flex: 1; max-height: calc(88vh - 180px);">
+      {% if course_retentions %}
+        {% for cr in course_retentions %}
+        <div class="retention-course-card" style="border-left: 5px solid {{ cr.status_color }};">
+          
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 240px;">
+              <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px; flex-wrap: wrap;">
+                <span class="badge badge-primary" style="font-size: 0.7rem; font-weight: 800; text-transform: uppercase;">
+                  {{ cr.kode_mk }}
+                </span>
+                <span class="badge badge-outline" style="font-size: 0.7rem;">
+                  {{ cr.sks }} SKS
+                </span>
+                <span class="badge badge-info" style="font-size: 0.7rem;">
+                  Kelas {{ cr.kelas_name }}
+                </span>
+              </div>
+              <h4 style="font-size: 1.08rem; font-weight: 800; color: var(--text-primary); margin: 0 0 5px 0; line-height: 1.3;">
+                {{ cr.name }}
+              </h4>
+              <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-chalkboard-user" style="font-size: 11px; color: var(--accent-primary);"></i>
+                <span>Dosen: <strong style="color: var(--text-primary);">{{ cr.lecturer_name }}</strong></span>
+              </div>
+            </div>
+
+            <!-- Retention Score Badge / Circle -->
+            <div style="display: flex; flex-direction: column; align-items: flex-end; justify-content: center; min-width: 110px;">
+              <div style="font-size: 1.8rem; font-weight: 900; color: {{ cr.status_color }}; line-height: 1; letter-spacing: -0.02em;">
+                {% if cr.has_attempts %}{{ cr.retention_score }}%{% else %}0%{% endif %}
+              </div>
+              <div style="margin-top: 5px;">
+                <span class="badge {{ cr.status_badge }}" style="font-size: 0.68rem; font-weight: 800; padding: 3px 8px;">
+                  {{ cr.status_label }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Retention Progress Bar -->
+          <div style="height: 6px; width: 100%; background: #f1f5f9; border-radius: 999px; overflow: hidden; margin-top: 2px;">
+            <div style="height: 100%; width: {{ cr.retention_score if cr.has_attempts else 0 }}%; background: {{ cr.status_color }}; border-radius: 999px; transition: width 0.6s ease;"></div>
+          </div>
+
+          <!-- Bottom Row: Statistics & Quick Link -->
+          <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 12px; flex-wrap: wrap; gap: 10px;">
+            <div style="font-size: 0.78rem; color: var(--text-secondary); display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+              <span><i class="fa-solid fa-list-check" style="color: var(--accent-primary); margin-right: 4px;"></i> {{ cr.total_quizzes }} Kuis Selesai</span>
+              <span><i class="fa-solid fa-circle-check" style="color: #10b981; margin-right: 4px;"></i> {{ cr.passed_count }} Lulus</span>
+              <span><i class="fa-solid fa-layer-group" style="color: #6366f1; margin-right: 4px;"></i> {{ cr.total_modules }} Modul • {{ cr.total_subchapters }} Subbab</span>
+            </div>
+            <a href="{{ cr.url }}" class="retention-card-btn">
+              <span>Buka Materi Kuliah</span> <i class="fa-solid fa-arrow-right" style="font-size: 11px;"></i>
+            </a>
+          </div>
+
+        </div>
+        {% endfor %}
+      {% else %}
+        <div style="text-align: center; padding: 48px 20px; color: var(--text-muted);">
+          <i class="fa-solid fa-graduation-cap" style="font-size: 40px; margin-bottom: 12px; color: #cbd5e1; display: block;"></i>
+          <p style="margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--text-secondary);">Anda belum terdaftar dalam mata kuliah apa pun.</p>
+          <small style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-top: 4px;">Silakan hubungi bagian akademik atau dosen pengampu untuk enrollment kelas.</small>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="retention-modal-footer" style="padding: 14px 28px; border-top: 1px solid var(--border-color); background: #fafafa; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <small style="color: var(--text-muted); font-size: 0.76rem; display: inline-flex; align-items: center; gap: 6px;">
+        <i class="fa-solid fa-shield-halved" style="color: var(--accent-primary);"></i> Skor retensi dihitung secara berkala berdasarkan pengujian Retrieval Practice & SM-2.
+      </small>
+      <button type="button" onclick="closeRetentionModal()" class="btn btn-outline" style="font-size: 0.82rem; font-weight: 700; padding: 6px 18px; border-radius: 8px;">
+        Tutup
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function initDashboardModuleSync() {
+  const handleDashboardSync = (data) => {
+    if (!data || data.type !== 'MODULE_STATUS_CHANGED') return;
+    const card = document.getElementById('student-dash-module-' + data.moduleId);
+    if (card && !data.isActive) {
+      card.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+      card.style.opacity = '0';
+      card.style.transform = 'translateY(-10px) scale(0.96)';
+      setTimeout(() => card.remove(), 350);
+    }
+  };
+  if ('BroadcastChannel' in window) {
+    try {
+      const bc = new BroadcastChannel('cogniretain_module_channel');
+      bc.onmessage = (e) => handleDashboardSync(e.data);
+    } catch(e) {}
+  }
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'cogniretain_module_sync_event' && e.newValue) {
+      try {
+        handleDashboardSync(JSON.parse(e.newValue));
+      } catch(err) {}
+    }
+  });
+})();
+</script>
+{% endblock %}

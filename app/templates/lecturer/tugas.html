@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+{% block title %}Kelola Tugas — Dosen CogniRetain{% endblock %}
+
+{% block content %}
+<div class="flat-master-container">
+
+  <!-- Header Title -->
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 16px;">
+    <div>
+      <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+        <i class="fa-solid fa-clipboard-list" style="color: var(--accent-primary); vertical-align: middle; margin-right: 8px;"></i>
+        Manajemen Tugas Perkuliahan
+      </h1>
+    </div>
+    <button onclick="openModal('addTugasModal')" class="btn btn-primary" style="padding: 10px 20px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; background: #4f46e5; border: none; border-radius: var(--radius-md);">
+      <i class="fa-solid fa-plus"></i> Buat Tugas Baru
+    </button>
+  </div>
+
+  <!-- Navigation Tabs: Tab Tugas Aktif vs Tab Tugas Selesai / Lewat -->
+  <div style="display: flex; gap: 8px; border-bottom: 2px solid var(--border-color); margin-bottom: 24px;">
+    <a href="/lecturer/tugas?tab=aktif{% if selected_mk_id %}&mk_id={{ selected_mk_id }}{% endif %}" 
+       style="padding: 10px 24px; font-weight: 700; font-size: 0.92rem; text-decoration: none; border-bottom: 3px solid {% if active_tab == 'aktif' %}var(--accent-primary){% else %}transparent{% endif %}; color: {% if active_tab == 'aktif' %}var(--accent-primary){% else %}var(--text-muted){% endif %}; display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-clock" style="font-size: 16px;"></i> Tugas Aktif ({{ active_tugas|length }})
+    </a>
+    <a href="/lecturer/tugas?tab=selesai{% if selected_mk_id %}&mk_id={{ selected_mk_id }}{% endif %}" 
+       style="padding: 10px 24px; font-weight: 700; font-size: 0.92rem; text-decoration: none; border-bottom: 3px solid {% if active_tab == 'selesai' %}var(--accent-primary){% else %}transparent{% endif %}; color: {% if active_tab == 'selesai' %}var(--accent-primary){% else %}var(--text-muted){% endif %}; display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-circle-check" style="font-size: 16px;"></i> Tugas Selesai / Lewat ({{ past_tugas|length }})
+    </a>
+  </div>
+
+  <!-- TASK LIST DISPLAY -->
+  {% set current_list = active_tugas if active_tab == 'aktif' else past_tugas %}
+  
+  <div style="display: flex; flex-direction: column; gap: 14px;">
+    {% for p, t in current_list %}
+    <div class="flat-card" style="padding: 20px 24px; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: #ffffff; box-shadow: none;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
+            <span class="badge badge-primary" style="font-size: 0.72rem; text-transform: uppercase;">{{ p.mata_kuliah.kode_mk }}</span>
+            <span style="font-size: 0.84rem; color: var(--text-muted); font-weight: 600;">Kelas {{ p.kelas.name }}</span>
+            {% if t.is_in_class %}
+              <span class="badge" style="font-size: 0.72rem; font-weight: 700; background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.3); display: inline-flex; align-items: center; gap: 4px;">
+                <i class="fa-solid fa-chalkboard-user"></i> Sesi Perkuliahan
+              </span>
+            {% endif %}
+            {% if p.hari and p.jam_mulai and p.jam_selesai %}
+              <span style="font-size: 0.78rem; color: #4f46e5; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+                <i class="fa-regular fa-clock"></i> {{ p.hari }}, {{ p.jam_mulai }} - {{ p.jam_selesai }}
+              </span>
+            {% endif %}
+          </div>
+          <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-primary); margin: 0 0 6px 0;">{{ t.judul }}</h3>
+          <p style="font-size: 0.86rem; color: var(--text-muted); margin: 0 0 10px 0; line-height: 1.4;">{{ t.deskripsi }}</p>
+          <div style="font-size: 0.82rem; color: var(--text-muted); display: flex; gap: 16px; flex-wrap: wrap;">
+            <span><i class="fa-solid fa-calendar-days" style="font-size: 13px; vertical-align: middle; margin-right: 4px;"></i> Tenggat: <strong>{{ t.deadline | format_datetime }}</strong></span>
+            <span><i class="fa-solid fa-users" style="font-size: 13px; vertical-align: middle; margin-right: 4px;"></i> Pengumpulan: <strong>{{ t.pengumpulan_list|length }} Mahasiswa</strong></span>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" onclick="openModal('editTugasModal_{{ t.id }}')" class="btn" style="font-size: 0.8rem; padding: 6px 14px; background: #f59e0b; color: #ffffff; border: none; font-weight: 700; border-radius: var(--radius-md);" title="Edit Tugas & Perpanjang Tenggat">
+            <i class="fa-solid fa-pen-to-square" style="color: #ffffff; vertical-align: middle; margin-right: 4px;"></i> Edit
+          </button>
+          <button type="button" onclick="openModal('submissionsModal_{{ t.id }}')" class="btn btn-primary" style="font-size: 0.8rem; padding: 6px 14px; font-weight: 700; background: #4f46e5; color: #ffffff; border: none; border-radius: var(--radius-md);" title="Lihat Detail & Nilai Pekerjaan Mahasiswa">
+            <i class="fa-solid fa-eye" style="color: #ffffff; vertical-align: middle; margin-right: 4px;"></i> Detail
+          </button>
+          <button type="button" onclick="openModal('deleteTugasModal_{{ t.id }}')" class="btn" style="font-size: 0.8rem; padding: 6px 12px; background: #ef4444; color: #ffffff; border: none; font-weight: 700; border-radius: var(--radius-md);" title="Hapus Tugas Ini">
+            <i class="fa-solid fa-trash-can" style="color: #ffffff; vertical-align: middle;"></i> Hapus
+          </button>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="flat-card" style="padding: 36px; text-align: center; color: var(--text-muted); background: #ffffff; border: 1px solid var(--border-color);">
+      Belum ada tugas pada kategori ini.
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+
+<!-- Modal Create Task -->
+<div id="addTugasModal" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 640px;">
+    <h3 style="margin-bottom: 8px;">Buat Penugasan Materi Baru</h3>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 18px;">
+      Pilih materi spesifik yang telah diunggah ke database (Subbab, Bab, atau Modul) untuk ditugaskan kepada mahasiswa kelas.
+    </p>
+
+    <form action="/lecturer/tugas/create" method="POST">
+      <div class="form-group">
+        <label>Pilih Perkuliahan / Kelas Tujuan</label>
+        <select name="perkuliahan_id" id="perkuliahanSelect" class="form-control" onchange="updateMaterialDropdown()" required>
+          <option value="" disabled selected>-- Pilih Perkuliahan --</option>
+          {% for p in perkuliahan_list %}
+            <option value="{{ p.id }}" {% if selected_mk_id and p.mata_kuliah_id == selected_mk_id %}selected{% endif %}>{{ p.mata_kuliah.name }} (Kelas: {{ p.kelas.name }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Pilih Materi Spesifik dari Database (Subbab / Bab / Modul)</label>
+        <select id="materialSelect" class="form-control" onchange="handleMaterialChange()" required disabled>
+          <option value="" disabled selected>-- Pilih Perkuliahan Terlebih Dahulu --</option>
+        </select>
+      </div>
+
+      <input type="hidden" name="segment_level" id="hiddenSegmentLevel" value="subchapter">
+      <input type="hidden" name="segment_ref_id" id="hiddenSegmentRefId" value="">
+
+      <div class="form-group">
+        <label>Judul Tugas</label>
+        <input type="text" name="judul" class="form-control" placeholder="mis. Penugasan Evaluasi Subbab 1.1: Relasi ERD" required>
+      </div>
+
+      <div class="form-group">
+        <label>Deskripsi / Instruksi Tambahan</label>
+        <textarea name="deskripsi" class="form-control" rows="3" placeholder="Jelaskan instruksi pengerjaan tugas..." required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Tenggat Waktu Pengerjaan (Dapat Diperpanjang)</label>
+        <input type="datetime-local" name="deadline_str" class="form-control" required>
+      </div>
+
+      <div class="form-group" style="margin-top: 10px; padding: 10px 14px; background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.86rem; font-weight: 700; color: var(--text-primary); margin: 0;">
+          <input type="checkbox" name="is_in_class" value="true" style="width: 17px; height: 17px; accent-color: #4f46e5;">
+          <span>Tandai sebagai Tugas Sesi Kelas (Pop-up Blocking)</span>
+        </label>
+        <p style="font-size: 0.76rem; color: var(--text-muted); margin: 4px 0 0 25px; line-height: 1.4;">
+          Sistem juga otomatis mendeteksi jika tugas dibuat saat jam perkuliahan aktif. Siswa akan menerima pop-up blocking sampai tugas diselesaikan atau jam kuliah berakhir.
+        </p>
+      </div>
+
+      <div style="background: rgba(79, 70, 229, 0.08); padding: 12px 16px; border-radius: var(--radius-md); font-size: 0.82rem; color: var(--text-secondary); margin-top: 14px;">
+        💡 <strong>Catatan Kriteria Lulus:</strong> Tugas akan otomatis ditandai selesai jika mahasiswa membaca materi dan mencapai nilai ≥ 70 pada evaluasi segmen materi yang ditugaskan.
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <button type="button" onclick="closeModal('addTugasModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, #4f46e5, #6366f1); border: none; padding: 10px 22px; font-weight: 700;">Simpan & Terbitkan Tugas</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const perkuliahanMaterials = {
+  {% for p in perkuliahan_list %}
+    "{{ p.id }}": [
+      {% for mod in p.modules %}
+        { type: 'module', id: {{ mod.id }}, label: '📦 Modul: {{ mod.title | replace("'", "\\'") | replace('"', '\\"') }}' },
+        {% for chap in mod.chapters %}
+          { type: 'chapter', id: {{ chap.id }}, label: '📖 Bab {{ chap.order_number }}: {{ chap.title | replace("'", "\\'") | replace('"', '\\"') }}' },
+          {% for sub in chap.subchapters %}
+            { type: 'subchapter', id: {{ sub.id }}, label: '📝 Subbab: {{ sub.title | replace("'", "\\'") | replace('"', '\\"') }}' },
+          {% endfor %}
+        {% endfor %}
+      {% endfor %}
+    ],
+  {% endfor %}
+};
+
+function updateMaterialDropdown() {
+  const pSelect = document.getElementById('perkuliahanSelect');
+  if (!pSelect) return;
+  const pId = pSelect.value;
+  const matSelect = document.getElementById('materialSelect');
+  matSelect.innerHTML = '<option value="" disabled selected>-- Pilih Materi Pembelajaran --</option>';
+
+  const items = perkuliahanMaterials[pId] || [];
+  if (items.length === 0) {
+    matSelect.innerHTML = '<option value="" disabled selected>Belum ada materi diunggah pada perkuliahan ini</option>';
+    matSelect.disabled = true;
+    return;
+  }
+
+  items.forEach(item => {
+    const opt = document.createElement('option');
+    opt.value = item.type + ':' + item.id;
+    opt.textContent = item.label;
+    matSelect.appendChild(opt);
+  });
+  matSelect.disabled = false;
+}
+
+function handleMaterialChange() {
+  const matSelect = document.getElementById('materialSelect');
+  const matVal = matSelect.value;
+  if (!matVal) return;
+  const parts = matVal.split(':');
+  document.getElementById('hiddenSegmentLevel').value = parts[0];
+  document.getElementById('hiddenSegmentRefId').value = parts[1];
+
+  const judulInput = document.getElementsByName('judul')[0];
+  const selectedOpt = matSelect.selectedOptions[0];
+  if (selectedOpt && (!judulInput.value || judulInput.value.startsWith('Penugasan:'))) {
+    judulInput.value = 'Penugasan ' + selectedOpt.textContent.replace(/^[^\s]+\s+/, '');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  const pSelect = document.getElementById('perkuliahanSelect');
+  if (pSelect && pSelect.value) {
+    updateMaterialDropdown();
+  }
+});
+</script>
+
+<!-- Modals for Submissions & Deadline Extension -->
+{% for p, t in active_tugas + past_tugas %}
+<!-- Modal Edit Task -->
+<div id="editTugasModal_{{ t.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 620px;">
+    <h3 style="margin-bottom: 8px;">Edit Penugasan & Tenggat Waktu</h3>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 18px;">
+      Perbarui judul tugas, deskripsi instruksi, atau perpanjang tenggat waktu pengerjaan.
+    </p>
+
+    <form action="/lecturer/tugas/{{ t.id }}/edit" method="POST">
+      <div class="form-group">
+        <label>Judul Tugas</label>
+        <input type="text" name="judul" class="form-control" value="{{ t.judul }}" required>
+      </div>
+
+      <div class="form-group">
+        <label>Deskripsi / Instruksi Tambahan</label>
+        <textarea name="deskripsi" class="form-control" rows="3" required>{{ t.deskripsi }}</textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Tenggat Waktu Pengerjaan (Deadline)</label>
+        <input type="datetime-local" name="deadline_str" class="form-control" value="{{ t.deadline | format_datetime_local_input }}" required>
+      </div>
+
+      <div class="form-group" style="margin-top: 10px; padding: 10px 14px; background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.86rem; font-weight: 700; color: var(--text-primary); margin: 0;">
+          <input type="checkbox" name="is_in_class" value="true" {% if t.is_in_class %}checked{% endif %} style="width: 17px; height: 17px; accent-color: #4f46e5;">
+          <span>Tugas Sesi Perkuliahan (Pop-up Blocking)</span>
+        </label>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <button type="button" onclick="closeModal('editTugasModal_{{ t.id }}')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn" style="background: #f59e0b; color: #ffffff; border: none; padding: 10px 22px; font-weight: 700; border-radius: var(--radius-md);">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal View Submissions -->
+<div id="submissionsModal_{{ t.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 780px;">
+    <h3 style="margin-bottom: 8px;">Pengumpulan Tugas: {{ t.judul }}</h3>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
+      Kelas: {{ p.kelas.name }} • Total Pengumpulan: {{ t.pengumpulan_list|length }} Mahasiswa
+    </p>
+
+    <div style="max-height: 400px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;">
+      {% for sub in t.pengumpulan_list %}
+      <div style="padding: 12px 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: var(--bg-main); display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div style="font-weight: 700; color: var(--text-primary);">{{ sub.mahasiswa.full_name }} ({{ sub.mahasiswa.id }})</div>
+          <div style="font-size: 0.8rem; color: var(--text-muted);">
+            Waktu Kumpul: {{ sub.waktu_kumpul | format_datetime }}
+          </div>
+        </div>
+        <div>
+          {% if sub.nilai is not none %}
+            <span class="badge badge-success" style="font-size: 0.8rem; padding: 4px 10px;">Nilai: {{ sub.nilai }}</span>
+          {% else %}
+            <span class="badge badge-warning" style="font-size: 0.8rem; padding: 4px 10px;">Belum Dinilai</span>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <div style="text-align: center; padding: 24px; color: var(--text-muted);">
+        Belum ada mahasiswa mengumpulkan tugas ini.
+      </div>
+      {% endfor %}
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; margin-top: 20px;">
+      <button type="button" onclick="closeModal('submissionsModal_{{ t.id }}')" class="btn btn-outline">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Delete Task Confirmation -->
+<div id="deleteTugasModal_{{ t.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 440px;">
+    <h3 style="margin-bottom: 10px; color: #ef4444; display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-triangle-exclamation" style="font-size: 20px;"></i> Konfirmasi Hapus Tugas
+    </h3>
+    <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.5;">
+      Apakah Anda yakin ingin menghapus tugas <strong>"{{ t.judul }}"</strong>? Seluruh data pengumpulan mahasiswa terkait tugas ini juga akan terhapus secara permanen.
+    </p>
+
+    <form action="/lecturer/tugas/{{ t.id }}/delete" method="POST">
+      <div style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button type="button" onclick="closeModal('deleteTugasModal_{{ t.id }}')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn" style="background: #ef4444; color: #ffffff; border: none; font-weight: 700; padding: 8px 18px; border-radius: var(--radius-md);">
+          <i class="fa-solid fa-trash-can" style="margin-right: 4px;"></i> Ya, Hapus Tugas
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+<script>
+// Sync Broadcast when task created or updated
+if (new URLSearchParams(window.location.search).has('tugas_sync')) {
+  try {
+    const channel = new BroadcastChannel('cogniretain_sync_channel');
+    channel.postMessage({ type: 'IN_CLASS_TASK_CREATED', timestamp: Date.now() });
+    localStorage.setItem('cogniretain_tugas_sync', Date.now().toString());
+  } catch (e) {}
+}
+</script>
+{% endblock %}

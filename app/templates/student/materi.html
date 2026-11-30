@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+{% block title %}{{ subchapter.title }} — Modul Pembelajaran CogniRetain{% endblock %}
+
+{% block content %}
+<!-- Mobile Overlay Backdrop for Right Sidebar TOC (Transparent click-catcher) -->
+<div id="sidebarMobileBackdrop" onclick="toggleRightSidebar()" style="display: none; position: fixed; inset: 0; background: transparent; z-index: 99990;"></div>
+
+<!-- Reader Flush Attached Wrapper (Identical layout to Lecturer Materi Detail Workspace) -->
+<div class="reader-flush-container">
+  <!-- Floating Re-open Right Sidebar Button -->
+  <button id="rightSidebarExpandBtn" onclick="toggleRightSidebar()" class="right-sidebar-expand-floating" title="Buka Struktur Dokumen Materi">
+    <i class="fa-solid fa-list-ul" style="font-size: 18px;"></i>
+  </button>
+
+  <!-- 2-Column Reader Layout (Main Article Reader + Right Sidebar TOC) -->
+  <div class="expanded-reader-grid" id="studentReaderGrid">
+    
+    <!-- Main Article Content Reader (Identical layout to lecturer view) -->
+    <div class="col-center-workspace" style="background: #ffffff; border-radius: 0; border: 1px solid var(--border-color); border-left: none; border-right: none; box-shadow: none;">
+      
+      <!-- Internal Workspace Navigation Header -->
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color); flex-wrap: wrap; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <a href="/student/perkuliahan/{{ perkuliahan.id }}" class="btn btn-outline" style="padding: 6px 14px; font-size: 0.85rem; border-radius: var(--radius-md); display: inline-flex; align-items: center; gap: 6px;" title="Kembali ke Daftar Modul">
+            <i class="fa-solid fa-arrow-left"></i> Kembali ke Daftar Modul
+          </a>
+        </div>
+        <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(79, 70, 229, 0.08); padding: 6px 14px; border-radius: 9999px; border: 1px solid rgba(79, 70, 229, 0.18);">
+          <span style="font-weight: 800; font-size: 0.86rem; color: var(--text-primary);">{{ perkuliahan.mata_kuliah.name }}</span>
+        </div>
+      </div>
+
+    {% if is_locked_notice %}
+      <!-- Lock Access Warning Banner -->
+      <div style="background: rgba(239, 68, 68, 0.1); border-left: 4px solid #ef4444; padding: 14px 20px; border-radius: var(--radius-md); margin-bottom: 24px; display: flex; align-items: center; gap: 12px; color: #991b1b;">
+        <i class="fa-solid fa-lock" style="color: #ef4444; flex-shrink: 0;"></i>
+        <span style="font-size: 0.9rem; font-weight: 700;">
+          Materi Selanjutnya Terkunci! Anda harus lulus Ujian Subbab sebelumnya dengan nilai minimum 70 untuk membuka akses materi berikutnya.
+        </span>
+      </div>
+    {% endif %}
+
+    <!-- Article Header Title -->
+    <h1 style="font-size: clamp(1.45rem, 4vw, 2.2rem); font-weight: 800; color: var(--text-primary); line-height: 1.3; margin-bottom: 24px;">
+      {{ subchapter.title }}
+    </h1>
+
+    <!-- Article Body Text with Paragraph Spacing -->
+    <div class="article-body" style="font-size: 1.05rem; line-height: 1.9; color: var(--text-primary); letter-spacing: 0.01em;">
+      {% if subchapter.content_text %}
+        {% for paragraph in subchapter.content_text.split('\n') %}
+          {% if paragraph.strip() %}
+            {% if '<img ' in paragraph %}
+              <div style="margin-bottom: 1.6em; margin-top: 0; text-align: center;">{{ paragraph.strip()|safe }}</div>
+            {% else %}
+              <p style="margin-bottom: 1.6em; margin-top: 0;">{{ paragraph.strip() }}</p>
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        <p style="color: var(--text-muted);">Isi materi subbab ini belum diunggah dosen.</p>
+      {% endif %}
+    </div>
+
+    <!-- Subchapter Bottom Navigation (Previous - Current Title - Next) -->
+    {% set current_mod = subchapter.chapter.module %}
+    {% set nav_nodes = [] %}
+    {% for chap in current_mod.chapters %}
+      {% for sub in chap.subchapters %}
+        {% set _ = nav_nodes.append({
+          'key': 'sub_' ~ sub.id,
+          'title': sub.title,
+          'url': '/student/materi/' ~ sub.id,
+          'badge': 'Subbab'
+        }) %}
+        {% set _ = nav_nodes.append({
+          'key': 'exam_subchapter_' ~ sub.id,
+          'title': 'Ujian Subbab: ' ~ sub.title,
+          'url': '/student/quiz/subchapter/' ~ sub.id ~ '?mode=posttest',
+          'badge': 'Ujian Subbab',
+          'is_exam': true,
+          'duration': sub.quiz_duration_minutes or 15
+        }) %}
+      {% endfor %}
+    {% endfor %}
+    {% if current_mod.chapters and current_mod.chapters[0].subchapters %}
+      {% set _ = nav_nodes.append({
+        'key': 'exam_module_' ~ current_mod.id,
+        'title': 'Ujian Modul: ' ~ current_mod.title,
+        'url': '/student/quiz/module/' ~ current_mod.id ~ '?mode=posttest',
+        'badge': 'Ujian Modul',
+        'is_exam': true,
+        'duration': current_mod.quiz_duration_minutes or 60
+      }) %}
+    {% endif %}
+
+    {% set active_nav_key = 'sub_' ~ subchapter.id %}
+
+    {% set ns = namespace(prev_node=None, next_node=None, current_node=None, found=false) %}
+    {% for node in nav_nodes %}
+      {% if ns.found and ns.next_node is none %}
+        {% set ns.next_node = node %}
+      {% endif %}
+      {% if node.key == active_nav_key %}
+        {% set ns.found = true %}
+        {% set ns.current_node = node %}
+      {% elif not ns.found %}
+        {% set ns.prev_node = node %}
+      {% endif %}
+    {% endfor %}
+
+    <div style="margin-top: 40px; margin-bottom: 32px; padding-top: 24px; border-top: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+      <!-- Konten Sebelumnya (Kosong jika tidak ada) -->
+      <div style="flex: 1; min-width: 140px; display: flex; justify-content: flex-start;">
+        {% if ns.prev_node %}
+          <a href="{{ ns.prev_node.url }}" 
+             class="btn btn-outline" 
+             style="padding: 10px 16px; font-size: 0.86rem; font-weight: 700; border-radius: var(--radius-md); display: inline-flex; align-items: center; gap: 6px; max-width: 100%;"
+             title="Ke {{ ns.prev_node.title }}">
+            <i class="fa-solid fa-chevron-left" style="color: var(--accent-primary);"></i>
+            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px;">{{ ns.prev_node.title }}</span>
+          </a>
+        {% endif %}
+      </div>
+
+      <!-- Judul Konten Saat Ini (Tengah) -->
+      <div style="flex: 1; text-align: center; min-width: 180px; padding: 0 8px;">
+        <span style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); display: block; margin-bottom: 2px;">
+          {% if ns.current_node %}{{ ns.current_node.badge }}{% else %}Konten Saat Ini{% endif %}
+        </span>
+        <h4 style="font-size: 0.98rem; font-weight: 800; color: var(--text-primary); margin: 0; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+          {% if ns.current_node %}{{ ns.current_node.title }}{% else %}{{ subchapter.title }}{% endif %}
+        </h4>
+      </div>
+
+      <!-- Konten Berikutnya (Kosong jika tidak ada) -->
+      <div style="flex: 1; min-width: 140px; display: flex; justify-content: flex-end;">
+        {% if ns.next_node %}
+          <a href="{{ ns.next_node.url }}" 
+             class="btn btn-primary" 
+             {% if ns.next_node.is_exam %}
+             data-exam-link="true"
+             data-exam-title="{{ ns.next_node.title }}"
+             data-exam-duration="{{ ns.next_node.duration }}"
+             {% endif %}
+             style="padding: 10px 16px; font-size: 0.86rem; font-weight: 700; border-radius: var(--radius-md); display: inline-flex; align-items: center; gap: 6px; max-width: 100%; background: var(--accent-primary); border-color: var(--accent-primary); color: #ffffff;"
+             title="Ke {{ ns.next_node.title }}">
+            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px;">{{ ns.next_node.title }}</span>
+            <i class="fa-solid fa-chevron-right" style="color: #ffffff;"></i>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Sidebar Table of Contents (Single Active Module Tree) -->
+  <div class="col-sidebar-right student-sidebar-right">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+      <div style="font-size: 0.85rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+        <i class="fa-solid fa-sitemap" style="font-size: 14px;"></i> Struktur Modul
+      </div>
+      <button onclick="toggleRightSidebar()" class="right-sidebar-toggle-btn" title="Ciutkan Sidebar Kanan">
+        <i class="fa-solid fa-chevron-right" style="font-size: 15px;"></i>
+      </button>
+    </div>
+
+    <!-- Accordion Module Tree (Current Module Only) -->
+    <div class="accordion-tree">
+      <div class="accordion-module-header" style="cursor: default; background: rgba(79, 70, 229, 0.06); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 8px;">
+        <span style="display: inline-flex; align-items: center; gap: 8px; font-weight: 800; color: #1e1b4b; font-size: 0.92rem;">
+          <i class="fa-solid fa-layer-group" style="font-size: 14px; color: var(--accent-primary);"></i>
+          {{ current_mod.title }}
+        </span>
+      </div>
+
+      <div class="accordion-module-body" style="display: block;">
+        {% for chap in current_mod.chapters %}
+          <div class="accordion-chapter-item">
+            <div class="chapter-title accordion-chapter-header" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
+              <span style="display: inline-flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-chevron-down chapter-arrow-icon" style="font-size: 12px;"></i>
+                Bab {{ chap.order_number }}: {{ chap.title }}
+              </span>
+            </div>
+
+            <div class="subchapter-tree-list">
+              {% for sub in chap.subchapters %}
+                {% if unlocked_sub_ids is not defined or sub.id in unlocked_sub_ids %}
+                  <a href="/student/materi/{{ sub.id }}"
+                     onclick="if(window.innerWidth <= 991) toggleRightSidebar();"
+                     class="subchapter-tree-node {% if sub.id == subchapter.id %}active{% endif %}">
+                    <span>{{ sub.title }}</span>
+                  </a>
+                {% else %}
+                  <div class="subchapter-tree-node"
+                       style="opacity: 0.55; cursor: not-allowed;"
+                       title="Terkunci: Lulus Ujian Sebelumnya dengan Nilai Minimum 70">
+                    <span>{{ sub.title }}</span>
+                  </div>
+                {% endif %}
+
+                <!-- Subchapter Exam Node (Ujian Subbab) -->
+                {% set sub_key = "subchapter_" ~ sub.id %}
+                <a href="/student/quiz/subchapter/{{ sub.id }}?mode=posttest"
+                   onclick="if(window.innerWidth <= 991) toggleRightSidebar();"
+                   class="subchapter-tree-node"
+                   data-exam-link="true"
+                   data-exam-title="Ujian Subbab: {{ sub.title }}"
+                   data-exam-duration="{{ sub.quiz_duration_minutes or 15 }}"
+                   title="Kerjakan Ujian Subbab {{ sub.title }}"
+                   style="display: flex; justify-content: space-between; align-items: center; background: transparent; border-left: none;">
+                  <span>Ujian Subbab</span>
+                  <span class="badge badge-outline" style="font-size: 0.72rem; padding: 2px 7px;">{{ sub.quiz_duration_minutes or 15 }}m</span>
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+
+        <!-- Module Exam Node -->
+        <div style="margin: 12px 0 8px 12px;">
+          <a href="/student/quiz/module/{{ current_mod.id }}?mode=posttest"
+             onclick="if(window.innerWidth <= 991) toggleRightSidebar();"
+             class="subchapter-tree-node"
+             data-exam-link="true"
+             data-exam-title="Ujian Akhir Modul: {{ current_mod.title }}"
+             data-exam-duration="{{ current_mod.quiz_duration_minutes or 60 }}"
+             style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; color: var(--accent-primary); background: rgba(79, 70, 229, 0.08); border-radius: var(--radius-sm); padding: 8px 12px; text-decoration: none;">
+            <span style="display: inline-flex; align-items: center; gap: 6px;"><i class="fa-solid fa-award" style="font-size: 13px;"></i> Ujian Akhir Modul</span>
+            <span class="badge badge-primary" style="font-size: 0.72rem; padding: 2px 7px; background: rgba(79, 70, 229, 0.15); color: #4338ca;">{{ current_mod.quiz_duration_minutes or 60 }}m</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Deactivated Module Alert Modal -->
+<div id="moduleDeactivatedModal" style="display: none; position: fixed; inset: 0; z-index: 99999; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 20px;">
+  <div style="background: #ffffff; border-radius: var(--radius-lg); max-width: 440px; width: 100%; padding: 28px; text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); border: 1px solid var(--border-color);">
+    <div style="width: 56px; height: 56px; border-radius: 50%; background: #fef3c7; color: #d97706; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+      <i class="fa-solid fa-eye-slash" style="font-size: 24px;"></i>
+    </div>
+    <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--text-primary); margin: 0 0 8px 0;">Modul Dinonaktifkan</h3>
+    <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.5; margin: 0 0 20px 0;">
+      Dosen pengampu baru saja menonaktifkan modul <strong>{{ current_mod.title }}</strong>. Akses membaca untuk materi ini ditutup sementara.
+    </p>
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-md); padding: 10px; margin-bottom: 20px; font-size: 0.82rem; color: var(--text-secondary);">
+      Dialihkan ke daftar mata kuliah dalam <strong id="redirectCountdown" style="color: var(--accent-primary);">3</strong> detik...
+    </div>
+    <a href="/student/perkuliahan/{{ perkuliahan.id }}" class="btn btn-primary" style="width: 100%; padding: 11px; font-weight: 700; border-radius: var(--radius-md); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--accent-primary); color: #ffffff !important;">
+      <i class="fa-solid fa-arrow-left"></i> Kembali ke Daftar Modul Sekarang
+    </a>
+  </div>
+</div>
+
+<script>
+  // Ensure that on initial page load on mobile, the right sidebar starts collapsed
+  (function() {
+    const layout = document.getElementById('studentReaderGrid');
+    const expandBtn = document.getElementById('rightSidebarExpandBtn');
+    if (window.innerWidth <= 991 && layout) {
+      layout.classList.add('right-sidebar-collapsed');
+      if (expandBtn) expandBtn.classList.add('visible');
+    }
+  })();
+
+  // Real-time module active status watcher
+  (function initMateriModuleWatcher() {
+    const SUBCHAPTER_ID = {{ subchapter.id }};
+    const CURRENT_MODULE_ID = {{ current_mod.id }};
+    const COURSE_URL = "/student/perkuliahan/{{ perkuliahan.id }}";
+    let hasHandledDeactivation = false;
+
+    function handleDeactivation() {
+      if (hasHandledDeactivation) return;
+      hasHandledDeactivation = true;
+
+      const modal = document.getElementById('moduleDeactivatedModal');
+      if (modal) {
+        modal.style.display = 'flex';
+        let seconds = 3;
+        const timerEl = document.getElementById('redirectCountdown');
+        const countInterval = setInterval(() => {
+          seconds--;
+          if (timerEl) timerEl.innerText = seconds;
+          if (seconds <= 0) {
+            clearInterval(countInterval);
+            window.location.href = COURSE_URL;
+          }
+        }, 1000);
+      } else {
+        window.location.href = COURSE_URL;
+      }
+    }
+
+    // 1. Instant BroadcastChannel listener
+    if ('BroadcastChannel' in window) {
+      try {
+        const bc = new BroadcastChannel('cogniretain_module_channel');
+        bc.onmessage = (e) => {
+          const data = e.data;
+          if (!data || data.type !== 'MODULE_STATUS_CHANGED') return;
+          if (Number(data.moduleId) === Number(CURRENT_MODULE_ID) && !data.isActive) {
+            handleDeactivation();
+          }
+        };
+      } catch(e) {}
+    }
+
+    // 2. Storage event listener fallback
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'cogniretain_module_sync_event' && e.newValue) {
+        try {
+          const data = JSON.parse(e.newValue);
+          if (data && data.type === 'MODULE_STATUS_CHANGED' && Number(data.moduleId) === Number(CURRENT_MODULE_ID) && !data.isActive) {
+            handleDeactivation();
+          }
+        } catch(err) {}
+      }
+    });
+
+    // 3. Heartbeat polling check
+    let checkTimer = setInterval(async () => {
+      if (document.hidden || hasHandledDeactivation) return;
+      try {
+        const res = await fetch('/student/materi/' + SUBCHAPTER_ID + '/check-status');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.status === 'success' && !data.is_active) {
+            clearInterval(checkTimer);
+            handleDeactivation();
+          }
+        }
+      } catch(e) {}
+    }, 4000);
+  })();
+</script>
+{% endblock %}

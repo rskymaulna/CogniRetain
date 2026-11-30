@@ -1,0 +1,54 @@
+Admin
+menu sidebar admin
+- dashboard
+- manajemen user 
+  crud dosen dan mahasiswa dipisahakan oleh tab dosen dan mahasiswa. di menu crud juga sekarang ada tombol view yang ketika diklik akan membawa ke halaman profil dosen/mahasiswa profil dosen menampilkan informasi umum seperti nama, nidn, foto, mata kuliah yang diampu. profil mahasiswa, foto, nama, nim, kelas, tahun masuk, semester saat ini, di bawahnya terdapat diagram performa retensi ingatan dan tabel riwayat belajar(menyelesaikan materi dan test yang jika diklik akan masuk ke halaman detail riwayat tersebut).
+
+- manajemen kelas
+  crud kelas, daftar kelas yang ditampilkan dalam bentuk card namum menempel seperti baris tabel. ketika card dari salah satu kelas diklik, makaa akan masuk ke halaman detail kelas, di dalamnya menampilkan daftar mahasiswa yang dpat dilihat detailnya sama dengan di manajemen user, dan tombol delete kelas, edit kelas, dan menambahkan mahasiswa terdaftar ke kelas atau pun create mahasiswa ke kelas, create juga dapat dilakukan dengan menggunakan file csv atau excel yang di dalamnya terdapat kolom nama mahasiswa, nim, kelas, tahun masuk, semester saat ini sistem akan generate akun dengan username menggunakanan nim, dan passsword menggunakan nim pula dengan data tersisa menggunakan data yang ada di file. 
+
+- mata kuliah
+  tambah matakuliah baru, daftar matakuliah, detail mata kuliah di dalamnya barulah bisa menautkan dosen ke mata kuliah dan kelas tersebut beserta crud mata kuliah.
+
+Dosen
+menu sidebar dosen
+- dashboard
+- kelas
+  - matkul 1
+  - matkul -n
+   menampilkan kelas yang ditugaskan ke matakuliah tersebut, kelas ditampilkan dengan card yang bersusun menyerupai baris tabel, ketika kelas diklik masuk ke detail kelas yang menampilkan daftar mahasiswa di kelas tersebut  yang ketika diklik akan masuk ke detail mahasiswa tersebut lengkap dengan history belajar dan performa retensi memori pada pelajaran di matakuliah tersebut. kelas ini juga ditampilkan dengan gaya tab kelas  & modul, detail tab kelas sudah dijelaskan di atas, dan untuk detail tab modul adalah halaman crud modul yang sudah kita buat. 
+- Tugas
+  - matkul 1
+  - matkul -n 
+   menampilkan daftar tugas yang sedang aktif dan yang sudah lewat dengan gaya tab. daftar tugas dalam bentuk card yang bersusun seperti baris tabel ketika diklik akan masuk ke daftar mahasiswa yang sudah mengerjakan tugas lengkap dengan nilainya dan detail pekerjaannya. di halaman tugas juga dapat membuat tugas baru. tugas yang ditambahkan berupa menugaskan sbeuah materi entah itu subab, bab, atau modul. juga dapat ditambahkan tenggat pengerjaan yang dapat diperpanjang. dengan kriteria penyelesaian adalah mengerjakan testnya, materi yang ditugaskan berdiri sendiri, dan tets yang bisa ditugaskan yaitu test bab dan modul karena subab sudah sekalian dengan testnya.
+
+Mahasiswa 
+- dashboard
+  menampilkan performa ingatan dalam bentuk diiagram, jadwal daily review dengan timer. jika jadwal daily review sudah tenggat maka akan muncul modal ketika mahasiswa baru saja login atau mengunjungi dashboard dan harus mengerjakan soal daily review untuk dapat mengakses dahboard dan menu lainnnya. jika belum tidak dapat mengakses apapun di dalam dasboarh dan menu lainnya sebelum menyelasaikan atau mengerjakan test daily review tersebut
+
+- kelas
+  tab dengan kelas & matakuliah.
+   daftar mahasiwa dalam bentuk card bersusun seperti tabel tanpa bisa diklik untuk melihat detail mahasiswa. jika di tab matakuliah, maka halamaan awalnya akan menunjukan daftar riwayat belajar matakuliah tersebut di bawah tombol belajar yang sejajar dengan tombol tab. tombol beljar akan masuk ke halamaan detail materi namun sebelum mahasiswa belajar mereka akan terlebih dahulu disuguhi modal input longtext yang akan meminta pemikkiran mereka terkait apa yang akan dipelajari tentang materi tersebut dan harus diisi dan submit barulah bisa membaca materi. materi disajikan terstruktur dari atas ke bawah dengan aturan sebelum menyelesaiakan materi saat ini tidak dapat mengakses materi di bawahnya, setiap masuk materi baru, sub-bab ataupn babakan disuguhi modal longtext tadi kecuali jika sudah menyelesaikan materi tersebut. kriteria penyelesaian satu materi (subab, bab dan modul) adalah menyelsaiakan materi dan mengerjakan tesnya dengan nilai minimal 70. 
+
+- tugas
+ tampilan tab tugas saat ini & riwayat 
+ tugas saat ini menampilkan card tugas dan ketika diklik masuk ke materi(subab, bab, atau modul ) yang ditugaskan. sedangkan riwayat adalah daftar riwayat pengerjaan tugas yang ketika diklik akan masuk ke lengkap dengan detail pengerjaan dan nilai. 
+
+
+-Daily Review 
+tugas & riwayat, untuk tab tugas adalah daftar tugas daily review saat ini jika sudah masuk tenggat dan daftar tugas yang akan dikerjakan dengan timer menuju tugas daily review berikutnya. untuk tab riwayat meraily review  yang sudah dikerjakan lengkap dalam bentuk card yang tersusun seperti baris tabel dengan etry per 10 entry, yang jika diklik akan masuk ke halaman detail riwayat pengerjaan legkap dengan nilainya. 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Detail Kelas: {{ kelas.name }} — Admin CogniRetain{% endblock %}
+
+{% block content %}
+<div class="flat-master-container">
+  
+  <div style="margin-bottom: 20px;">
+    <a href="/admin/kelas" class="btn btn-outline" style="font-size: 0.85rem; padding: 6px 14px; display: inline-flex; align-items: center; gap: 6px; border-radius: var(--radius-md);">
+      <i class="fa-solid fa-arrow-left"></i> Kembali ke Daftar Kelas
+    </a>
+  </div>
+
+  <!-- Banner Header Flat Card -->
+  <div class="flat-card" style="padding: 24px 28px; border-radius: var(--radius-lg); margin-bottom: 24px; background: #ffffff; border: 1px solid var(--border-color); border-left: 4px solid var(--accent-primary); box-shadow: none;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+      <div>
+        <div style="font-size: 0.78rem; font-weight: 800; color: var(--accent-primary); text-transform: uppercase; letter-spacing: 0.05em;">DETAIL KELAS</div>
+        <h1 style="font-size: 1.65rem; font-weight: 900; color: var(--text-primary); margin: 2px 0 4px 0;">{{ kelas.name }}</h1>
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">
+          Angkatan: <strong>{{ kelas.angkatan }}</strong> • Total Mahasiswa Terdaftar: <strong>{{ enrolled_students|length }} orang</strong>
+        </p>
+      </div>
+
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button onclick="openModal('addEnrolledModal')" class="btn btn-primary" style="font-size: 0.82rem; padding: 8px 16px; background: linear-gradient(135deg, #4f46e5, #6366f1); border: none; color: #ffffff !important; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; border-radius: var(--radius-md);">
+          <i class="fa-solid fa-user-plus" style="color: #ffffff;"></i> Tambah Mahasiswa Terdaftar
+        </button>
+        <button onclick="openModal('importCsvModal')" class="btn btn-primary" style="font-size: 0.82rem; padding: 8px 14px; background: linear-gradient(135deg, #10b981, #059669); border: none; color: #ffffff !important; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; border-radius: var(--radius-md);">
+          <i class="fa-solid fa-file-excel"></i> Import CSV / Excel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Enrolled Student List Table -->
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+    <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--text-primary);">Daftar Mahasiswa di Kelas Ini</h3>
+    <span style="font-size: 0.84rem; color: var(--text-muted);">{{ enrolled_students|length }} Mahasiswa</span>
+  </div>
+
+  <div class="flat-card" style="padding: 0; overflow: hidden; border-radius: var(--radius-lg); background: #ffffff; border: 1px solid var(--border-color); box-shadow: none;">
+    <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem; text-align: left;">
+      <thead>
+        <tr style="background: rgba(0,0,0,0.02); border-bottom: 1px solid var(--border-color);">
+          <th style="padding: 14px 18px;">NIM</th>
+          <th style="padding: 14px 18px;">Nama Mahasiswa</th>
+          <th style="padding: 14px 18px;">Tahun Masuk</th>
+          <th style="padding: 14px 18px;">Semester Aktif</th>
+          <th style="padding: 14px 18px; text-align: right;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in enrolled_students %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 14px 18px; font-family: monospace; font-weight: 700; color: var(--accent-primary);">
+            {{ item.mahasiswa.id }}
+          </td>
+          <td style="padding: 14px 18px; font-weight: 700; color: var(--text-primary);">
+            {{ item.mahasiswa.full_name }}
+          </td>
+          <td style="padding: 14px 18px; color: var(--text-muted);">
+            {{ item.mahasiswa.tahun_masuk or kelas.angkatan }}
+          </td>
+          <td style="padding: 14px 18px; color: var(--text-muted);">
+            Semester {{ item.mahasiswa.semester_aktif or 1 }}
+          </td>
+          <td style="padding: 14px 18px; text-align: right;">
+            <div style="display: inline-flex; gap: 8px; align-items: center;">
+              <a href="/admin/users/{{ item.mahasiswa.id }}/profile?back_url=/admin/kelas/{{ kelas.id }}" class="btn" style="font-size: 0.78rem; padding: 5px 14px; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; background: #4f46e5; color: #ffffff !important; border: none; border-radius: var(--radius-md);" title="Lihat Profil Mahasiswa">
+                <i class="fa-solid fa-eye" style="font-size: 13px; color: #ffffff;"></i> View Profil
+              </a>
+              <button type="button" onclick="openModal('deleteEnrollmentModal_{{ item.id }}')" class="btn" style="font-size: 0.78rem; padding: 5px 14px; font-weight: 700; background: #ef4444; color: #ffffff !important; border: none; border-radius: var(--radius-md); display: inline-flex; align-items: center; gap: 6px;" title="Keluarkan dari Kelas">
+                <i class="fa-solid fa-user-minus" style="font-size: 13px; color: #ffffff;"></i> Keluarkan
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" style="padding: 32px; text-align: center; color: var(--text-muted);">
+            Belum ada mahasiswa yang terdaftar di kelas ini.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- Modal Tambah Mahasiswa Terdaftar (Select Existing) -->
+<div id="addEnrolledModal" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 500px;">
+    <h3 style="margin-bottom: 8px;">Tambahkan Mahasiswa Terdaftar ke {{ kelas.name }}</h3>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 18px;">
+      Pilih mahasiswa yang belum terdaftar di kelas ini untuk dimasukkan.
+    </p>
+
+    <form action="/admin/enrollment/create" method="POST">
+      <input type="hidden" name="kelas_id" value="{{ kelas.id }}">
+      <input type="hidden" name="tahun_ajaran" value="{{ kelas.angkatan }}/{{ (kelas.angkatan|int + 1) if kelas.angkatan.isdigit() else '2025/2026' }}">
+      <input type="hidden" name="redirect_to" value="/admin/kelas/{{ kelas.id }}?msg=Mahasiswa+berhasil+didaftarkan+ke+kelas">
+      
+      {% if all_students|length > 0 %}
+      <div class="form-group">
+        <label>Pilih Mahasiswa (Belum Terdaftar di Kelas Ini)</label>
+        <select name="mahasiswa_id" class="form-control" required>
+          <option value="">-- Pilih Mahasiswa --</option>
+          {% for std in all_students %}
+            <option value="{{ std.id }}">{{ std.full_name }} (NIM: {{ std.id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <button type="button" onclick="closeModal('addEnrolledModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, #4f46e5, #6366f1); color: #ffffff; border: none; padding: 9px 20px; font-weight: 700;">Daftarkan ke Kelas</button>
+      </div>
+      {% else %}
+      <div style="padding: 20px; background: rgba(99, 102, 241, 0.08); border-radius: var(--radius-md); text-align: center; color: var(--text-primary); font-size: 0.9rem; margin-bottom: 20px;">
+        <i class="fa-solid fa-circle-check" style="font-size: 24px; color: #10b981; vertical-align: middle; margin-bottom: 6px;"></i>
+        <div><strong>Semua Mahasiswa Sudah Terdaftar!</strong></div>
+        <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;">Seluruh mahasiswa yang ada di sistem saat ini sudah menjadi anggota dari kelas {{ kelas.name }}.</div>
+      </div>
+      <div style="display: flex; justify-content: flex-end;">
+        <button type="button" onclick="closeModal('addEnrolledModal')" class="btn btn-outline">Tutup</button>
+      </div>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<!-- Modal Import Bulk CSV / Excel -->
+<div id="importCsvModal" class="modal-backdrop" style="display: none;">
+  <div class="modal-content">
+    <h3 style="margin-bottom: 8px;">Import Bulk Mahasiswa ke {{ kelas.name }}</h3>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
+      Unggah file CSV atau Excel yang memuat kolom header: <code>Nama Mahasiswa</code>, <code>NIM</code>, <code>Tahun Masuk</code>, <code>Semester saat ini</code>. Akun akan dibuat otomatis dengan username & password berupa NIM.
+    </p>
+
+    <form action="/admin/kelas/{{ kelas.id }}/import-students" method="POST" enctype="multipart/form-data">
+      <div class="form-group">
+        <label>Pilih File (CSV / Excel)</label>
+        <input type="file" name="file" class="form-control" accept=".csv, .xlsx" required>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <button type="button" onclick="closeModal('importCsvModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary" style="background: #10b981;">Proses Import Data</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Konfirmasi Keluarkan Mahasiswa per Item -->
+{% for item in enrolled_students %}
+<div id="deleteEnrollmentModal_{{ item.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 450px;">
+    <h3 style="margin-bottom: 10px; color: #ef4444; display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-triangle-exclamation" style="font-size: 20px;"></i> Konfirmasi Keluarkan Mahasiswa
+    </h3>
+    <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.5;">
+      Apakah Anda yakin ingin mengeluarkan mahasiswa <strong>"{{ item.mahasiswa.full_name }}"</strong> (NIM: {{ item.mahasiswa.id }}) dari kelas <strong>{{ kelas.name }}</strong>?
+    </p>
+
+    <form action="/admin/enrollment/{{ item.id }}/delete" method="POST">
+      <input type="hidden" name="redirect_to" value="/admin/kelas/{{ kelas.id }}?msg=Mahasiswa+berhasil+dikeluarkan+dari+kelas">
+      <div style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button type="button" onclick="closeModal('deleteEnrollmentModal_{{ item.id }}')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn" style="background: #ef4444; color: #ffffff; border: none; font-weight: 700; padding: 8px 18px; border-radius: var(--radius-md);">Ya, Keluarkan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

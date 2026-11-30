@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}CogniRetain — Adaptive LMS{% endblock %}</title>
+  <link rel="icon" type="image/png" href="/static/img/logoApp.png">
+  <link rel="shortcut icon" type="image/png" href="/static/img/logoApp.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="/static/css/style.css?v=6.6">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar Nav -->
+    <aside class="sidebar" id="mainSidebar">
+      <div class="sidebar-header">
+        <a href="{% if current_user.role == 'admin' %}/admin/dashboard{% elif current_user.role == 'lecturer' %}/lecturer/dashboard{% elif current_user.role == 'student' %}/student/dashboard{% else %}/{% endif %}" style="display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit;" title="Ke Dashboard">
+          <div class="brand-logo" style="display: flex; align-items: center; justify-content: center; background: transparent; box-shadow: none;">
+            <img src="/static/img/logoApp.png" alt="CogniRetain Logo" style="width: 36px; height: 36px; object-fit: contain;">
+          </div>
+          <div class="brand-title">CogniRetain</div>
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        {% if current_user.role == 'admin' %}
+          <a href="/admin/dashboard" class="nav-item {% if active_menu == 'dashboard' %}active{% endif %}" title="Dashboard">
+            <i class="fa-solid fa-gauge-high" style="width: 20px; text-align: center;"></i> <span>Dashboard</span>
+          </a>
+          <a href="/admin/matakuliah" class="nav-item {% if active_menu == 'matakuliah' or active_menu == 'perkuliahan' %}active{% endif %}" title="Mata Kuliah">
+            <i class="fa-solid fa-book-open" style="width: 20px; text-align: center;"></i> <span>Mata Kuliah</span>
+          </a>
+          <a href="/admin/kelas" class="nav-item {% if active_menu == 'kelas' %}active{% endif %}" title="Manajemen Kelas">
+            <i class="fa-solid fa-school" style="width: 20px; text-align: center;"></i> <span>Manajemen Kelas</span>
+          </a>
+          <a href="/admin/users" class="nav-item {% if active_menu == 'user_management' or active_menu == 'dosen' or active_menu == 'mahasiswa' %}active{% endif %}" title="Manajemen User">
+            <i class="fa-solid fa-users" style="width: 20px; text-align: center;"></i> <span>Manajemen User</span>
+          </a>
+        {% elif current_user.role == 'dosen' %}
+          <a href="/lecturer/dashboard" class="nav-item {% if active_menu == 'dashboard' %}active{% endif %}" title="Dashboard">
+            <i class="fa-solid fa-gauge-high" style="width: 20px; text-align: center;"></i> <span>Dashboard</span>
+          </a>
+
+          <!-- Kelas Menu Header (Pure Toggle) -->
+          <div class="nav-group" id="nav-group-kelas">
+            <div class="nav-item" onclick="toggleNavGroup(event, 'nav-group-kelas')" title="Kelas" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-school" style="width: 20px; text-align: center;"></i> <span>Kelas</span>
+              </div>
+              <i class="fa-solid fa-chevron-down nav-chevron-icon" style="width: 16px; font-size: 12px; opacity: 0.7; transition: transform 0.25s ease; transform: rotate({% if active_menu == 'kelas' %}0deg{% else %}-90deg{% endif %});"></i>
+            </div>
+            <div class="nav-sub-items" style="display: {% if active_menu == 'kelas' %}flex{% else %}none{% endif %}; flex-direction: column; gap: 4px; padding-left: 14px; margin-top: 4px; margin-bottom: 6px; border-left: 2px solid rgba(99, 102, 241, 0.18); margin-left: 18px;">
+              {% if current_user.perkuliahan_assigned %}
+                {% for p in current_user.perkuliahan_assigned %}
+                  <a href="/lecturer/kelas?mk_id={{ p.mata_kuliah_id }}" class="nav-sub-item {% if active_menu == 'kelas' and request.query_params.get('mk_id') == (p.mata_kuliah_id|string) %}active{% endif %}" title="{{ p.mata_kuliah.name if p.mata_kuliah else ('Matkul ' ~ loop.index) }}" style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 600; text-decoration: none; padding: 6px 10px; border-radius: var(--radius-sm); width: 100%; box-sizing: border-box;">
+                    <i class="fa-solid fa-chalkboard-user" style="font-size: 11px; width: 14px; text-align: center; flex-shrink: 0;"></i>
+                    <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ p.mata_kuliah.name if p.mata_kuliah else ('Matkul ' ~ loop.index) }}</span>
+                  </a>
+                {% endfor %}
+              {% else %}
+                <a href="/lecturer/kelas" class="nav-sub-item" title="Semua Kelas" style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 600; text-decoration: none; padding: 6px 10px; border-radius: var(--radius-sm); width: 100%; box-sizing: border-box;">
+                  <i class="fa-solid fa-border-all" style="font-size: 11px; width: 14px; text-align: center; flex-shrink: 0;"></i>
+                  <span>Semua Kelas</span>
+                </a>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Tugas Menu Header (Pure Toggle) -->
+          <div class="nav-group" id="nav-group-tugas" style="margin-top: 6px;">
+            <div class="nav-item" onclick="toggleNavGroup(event, 'nav-group-tugas')" title="Tugas" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-clipboard-list" style="width: 20px; text-align: center;"></i> <span>Tugas</span>
+              </div>
+              <i class="fa-solid fa-chevron-down nav-chevron-icon" style="width: 16px; font-size: 12px; opacity: 0.7; transition: transform 0.25s ease; transform: rotate({% if active_menu == 'tugas' %}0deg{% else %}-90deg{% endif %});"></i>
+            </div>
+            <div class="nav-sub-items" style="display: {% if active_menu == 'tugas' %}flex{% else %}none{% endif %}; flex-direction: column; gap: 4px; padding-left: 14px; margin-top: 4px; margin-bottom: 6px; border-left: 2px solid rgba(99, 102, 241, 0.18); margin-left: 18px;">
+              {% if current_user.perkuliahan_assigned %}
+                {% for p in current_user.perkuliahan_assigned %}
+                  <a href="/lecturer/tugas?mk_id={{ p.mata_kuliah_id }}" class="nav-sub-item {% if active_menu == 'tugas' and request.query_params.get('mk_id') == (p.mata_kuliah_id|string) %}active{% endif %}" title="{{ p.mata_kuliah.name if p.mata_kuliah else ('Matkul ' ~ loop.index) }}" style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 600; text-decoration: none; padding: 6px 10px; border-radius: var(--radius-sm); width: 100%; box-sizing: border-box;">
+                    <i class="fa-solid fa-file-signature" style="font-size: 11px; width: 14px; text-align: center; flex-shrink: 0;"></i>
+                    <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ p.mata_kuliah.name if p.mata_kuliah else ('Matkul ' ~ loop.index) }}</span>
+                  </a>
+                {% endfor %}
+              {% else %}
+                <a href="/lecturer/tugas" class="nav-sub-item" title="Semua Tugas" style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 600; text-decoration: none; padding: 6px 10px; border-radius: var(--radius-sm); width: 100%; box-sizing: border-box;">
+                  <i class="fa-solid fa-border-all" style="font-size: 11px; width: 14px; text-align: center; flex-shrink: 0;"></i>
+                  <span>Semua Tugas</span>
+                </a>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Modul Menu Header (Pure Toggle) -->
+          <div class="nav-group" id="nav-group-modul" style="margin-top: 6px;">
+            <div class="nav-item" onclick="toggleNavGroup(event, 'nav-group-modul')" title="Modul" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer;">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <i class="fa-solid fa-book-open" style="width: 20px; text-align: center;"></i> <span>Modul</span>
+              </div>
+              <i class="fa-solid fa-chevron-down nav-chevron-icon" style="width: 16px; font-size: 12px; opacity: 0.7; transition: transform 0.25s ease; transform: rotate({% if active_menu == 'matakuliah' or active_menu == 'modul' %}0deg{% else %}-90deg{% endif %});"></i>
+            </div>
+            <div class="nav-sub-items" style="display: {% if active_menu == 'matakuliah' or active_menu == 'modul' %}flex{% else %}none{% endif %}; flex-direction: column; gap: 4px; padding-left: 14px; margin-top: 4px; margin-bottom: 6px; border-left: 2px solid rgba(99, 102, 241, 0.18); margin-left: 18px;">
+              {% if current_user.perkuliahan_assigned %}
+                {% for p in current_user.perkuliahan_assigned %}
+                  <a href="/lecturer/matakuliah/{{ p.id }}" class="nav-sub-item {% if (active_menu == 'matakuliah' or active_menu == 'modul') and (perkuliahan and perkuliahan.id == p.id) %}active{% endif %}" title="{{ p.mata_kuliah.name if p.mata_kuliah else ('Matkul ' ~ loop.index) }}" style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 600; text-decoration: none; padding: 6px 10px; border-radius: var(--radius-sm); width: 100%; box-sizing: border-box;">
+                    <i class="fa-solid fa-layer-group" style="font-size: 11px; width: 14px; text-align: center; flex-shrink: 0;"></i>
+                    <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ p.mata_kuliah.name if p.mata_kuliah else ('Matkul ' ~ loop.index) }}</span>
+                  </a>
+                {% endfor %}
+              {% else %}
+                <a href="/lecturer/matakuliah" class="nav-sub-item" title="Semua Modul" style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 600; text-decoration: none; padding: 6px 10px; border-radius: var(--radius-sm); width: 100%; box-sizing: border-box;">
+                  <i class="fa-solid fa-border-all" style="font-size: 11px; width: 14px; text-align: center; flex-shrink: 0;"></i>
+                  <span>Semua Modul</span>
+                </a>
+              {% endif %}
+            </div>
+          </div>
+
+        {% else %}
+          <a href="/student/dashboard" class="nav-item {% if active_menu == 'dashboard' %}active{% endif %}" title="Dashboard Saya">
+            <i class="fa-solid fa-gauge-high" style="width: 20px; text-align: center;"></i> <span>Dashboard</span>
+          </a>
+          <a href="/student/kelas" class="nav-item {% if active_menu == 'kelas' %}active{% endif %}" title="Kelas Saya" {% if due_daily_review or active_in_class_task %}style="opacity: 0.65;"{% endif %}>
+            <i class="fa-solid fa-school" style="width: 20px; text-align: center;"></i> <span>Kelas</span>
+            {% if active_in_class_task %}
+              <i class="fa-solid fa-lock" style="margin-left: auto; font-size: 11px; color: #f59e0b;" title="Terkunci: Kerjakan tugas sesi perkuliahan aktif"></i>
+            {% elif due_daily_review %}
+              <i class="fa-solid fa-lock" style="margin-left: auto; font-size: 11px; color: #ef4444;" title="Terkunci: Selesaikan Daily Review terlebih dahulu"></i>
+            {% endif %}
+          </a>
+          <a href="/student/tugas" class="nav-item {% if active_menu == 'tugas' %}active{% endif %}" title="Tugas Saya" {% if due_daily_review or active_in_class_task %}style="opacity: 0.65;"{% endif %}>
+            <i class="fa-solid fa-file-lines" style="width: 20px; text-align: center;"></i> <span>Tugas</span>
+            {% if active_in_class_task %}
+              <i class="fa-solid fa-lock" style="margin-left: auto; font-size: 11px; color: #f59e0b;" title="Terkunci: Kerjakan tugas sesi perkuliahan aktif"></i>
+            {% elif due_daily_review %}
+              <i class="fa-solid fa-lock" style="margin-left: auto; font-size: 11px; color: #ef4444;" title="Terkunci: Selesaikan Daily Review terlebih dahulu"></i>
+            {% endif %}
+          </a>
+          <a href="/student/daily-review" class="nav-item {% if active_menu == 'daily_review' %}active{% endif %}" title="Daily Review" {% if active_in_class_task %}style="opacity: 0.65;"{% endif %}>
+            <i class="fa-solid fa-bolt" style="width: 20px; text-align: center; {% if due_daily_review %}color: #ef4444;{% elif active_in_class_task %}color: #f59e0b;{% endif %}"></i> <span>Daily Review</span>
+            {% if active_in_class_task %}
+              <i class="fa-solid fa-lock" style="margin-left: auto; font-size: 11px; color: #f59e0b;" title="Terkunci: Kerjakan tugas sesi perkuliahan aktif"></i>
+            {% elif due_daily_review %}
+              <span style="margin-left: auto; font-size: 0.68rem; padding: 2px 7px; border-radius: 9999px; background: #ef4444; color: #ffffff; font-weight: 800; animation: pulseRed 2s infinite;">Wajib</span>
+            {% endif %}
+          </a>
+        {% endif %}
+
+        <!-- Bottom Sidebar Collapse Button -->
+        <div style="margin-top: auto; padding-top: 24px; display: flex; justify-content: center;">
+          <button id="sidebarToggleBtn" class="sidebar-bottom-toggle" title="Ciutkan/Buka Sidebar" style="width: 38px; height: 38px; min-width: 38px; border-radius: 50%; background: rgba(99, 102, 241, 0.08); border: 1px solid var(--border-color); color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.25s ease;">
+            <i class="fa-solid fa-chevron-left" id="sidebarToggleIcon" style="font-size: 15px;"></i>
+          </button>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Mobile Overlay (visible when sidebar open on mobile) -->
+    <div class="mobile-overlay" id="mobileOverlay"></div>
+
+    <!-- Main Workspace -->
+    <div class="main-wrapper">
+      {% block topbar %}
+      {% set role_slug = (current_user.role|lower if current_user and current_user.role else 'mahasiswa') %}
+      <header class="topbar topbar-role-{{ role_slug }}" style="display: flex; justify-content: space-between; align-items: center; height: 68px; min-height: 68px; padding: 0 24px; position: sticky !important; top: 0 !important; z-index: 1000 !important; width: 100%; box-sizing: border-box; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);">
+        <!-- Left Section: Mobile Brand Logo & Text (Mobile Only - Links to Role Dashboard) -->
+        <div class="topbar-left" style="display: flex; align-items: center; gap: 10px;">
+          <a href="{% if current_user.role == 'admin' %}/admin/dashboard{% elif current_user.role in ['dosen', 'lecturer'] %}/lecturer/dashboard{% elif current_user.role in ['mahasiswa', 'student'] %}/student/dashboard{% else %}/{% endif %}" class="mobile-brand" title="Ke Dashboard">
+            <div class="mobile-brand-badge">
+              <img src="/static/img/logoApp.png" alt="CogniRetain Logo">
+            </div>
+            <span class="mobile-brand-title">CogniRetain</span>
+          </a>
+        </div>
+
+        <!-- Right Section: User Profile -->
+        <div class="user-profile" onclick="toggleProfileDropdown(event)" title="Klik untuk menu akun" style="display: flex; align-items: center; gap: 10px; padding: 4px 8px; cursor: pointer; border-radius: var(--radius-md); margin-left: auto;">
+          <div class="user-info" style="display: flex; flex-direction: column; align-items: flex-end; text-align: right; line-height: 1.2;">
+            <span class="user-name" style="font-weight: 800; font-size: 0.88rem; white-space: nowrap;">{{ current_user.full_name }}</span>
+            <span class="user-role" style="font-size: 0.70rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; align-self: flex-end; width: fit-content;">{{ current_user.role }}</span>
+          </div>
+
+          {% if current_user.avatar_url %}
+            <img src="{{ current_user.avatar_url }}" alt="{{ current_user.full_name }}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255, 255, 255, 0.7); box-shadow: 0 2px 8px rgba(0,0,0,0.2);">
+          {% else %}
+            <div class="user-avatar" style="width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.95rem;">
+              {{ (current_user.full_name or 'U')[0].upper() if current_user and current_user.full_name else 'U' }}
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Floating Small Profile Dropdown Modal -->
+        <div id="userProfileDropdown" style="display: none; position: absolute; top: calc(100% + 4px); right: 24px; z-index: 1000; min-width: 175px; background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); padding: 6px; flex-direction: column; gap: 2px;">
+          <a href="/admin/users/{{ current_user.id }}/profile" class="dropdown-item" style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 0.84rem; font-weight: 700; color: var(--text-primary); text-decoration: none; border-radius: var(--radius-sm); transition: background 0.2s;" onmouseover="this.style.background='rgba(99, 102, 241, 0.08)'" onmouseout="this.style.background='transparent'">
+            <i class="fa-solid fa-user" style="font-size: 14px; color: var(--accent-primary); width: 16px; text-align: center;"></i>
+            <span>Profil Saya</span>
+          </a>
+          <div style="height: 1px; background: var(--border-color); margin: 2px 0;"></div>
+          <a href="javascript:void(0)" onclick="openModal('logoutConfirmModal'); toggleProfileDropdown(event);" class="dropdown-item" style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 0.84rem; font-weight: 700; color: var(--accent-danger); text-decoration: none; border-radius: var(--radius-sm); transition: background 0.2s;" onmouseover="this.style.background='rgba(239, 68, 68, 0.08)'" onmouseout="this.style.background='transparent'">
+            <i class="fa-solid fa-right-from-bracket" style="font-size: 14px; color: var(--accent-danger); width: 16px; text-align: center;"></i>
+            <span>Log Out</span>
+          </a>
+        </div>
+      </header>
+      {% endblock %}
+
+      <main class="content-body">
+        {% if request.query_params.get('msg') %}
+          <div style="max-width: 1100px; margin: 0 auto 20px auto; padding: 12px 20px; background: rgba(16, 185, 129, 0.12); border: 1px solid #10b981; border-radius: var(--radius-md); color: #10b981; font-weight: 700; font-size: 0.88rem; display: flex; align-items: center; justify-content: space-between;">
+            <span><i class="fa-solid fa-circle-check" style="font-size: 16px; vertical-align: middle; margin-right: 6px;"></i> {{ request.query_params.get('msg') }}</span>
+            <button onclick="this.parentElement.style.display='none'" style="background: none; border: none; color: #10b981; cursor: pointer; font-size: 1.1rem; font-weight: 800;">&times;</button>
+          </div>
+        {% endif %}
+        {% if request.query_params.get('error') %}
+          <div style="max-width: 1100px; margin: 0 auto 20px auto; padding: 12px 20px; background: rgba(239, 68, 68, 0.12); border: 1px solid #ef4444; border-radius: var(--radius-md); color: #ef4444; font-weight: 700; font-size: 0.88rem; display: flex; align-items: center; justify-content: space-between;">
+            <span><i class="fa-solid fa-triangle-exclamation" style="font-size: 16px; vertical-align: middle; margin-right: 6px;"></i> {{ request.query_params.get('error') }}</span>
+            <button onclick="this.parentElement.style.display='none'" style="background: none; border: none; color: #ef4444; cursor: pointer; font-size: 1.1rem; font-weight: 800;">&times;</button>
+          </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar (Fixed Bottom Tab Bar) -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+    {% if current_user.role == 'admin' %}
+      <a href="/admin/dashboard" class="bottom-nav-item {% if active_menu == 'dashboard' %}active{% endif %}">
+        <i class="fa-solid fa-gauge-high"></i>
+        <span>Dashboard</span>
+      </a>
+      <a href="/admin/matakuliah" class="bottom-nav-item {% if active_menu in ['matakuliah', 'perkuliahan'] %}active{% endif %}">
+        <i class="fa-solid fa-book-open"></i>
+        <span>Mata Kuliah</span>
+      </a>
+      <a href="/admin/kelas" class="bottom-nav-item {% if active_menu == 'kelas' %}active{% endif %}">
+        <i class="fa-solid fa-school"></i>
+        <span>Kelas</span>
+      </a>
+      <a href="/admin/users" class="bottom-nav-item {% if active_menu in ['user_management', 'dosen', 'mahasiswa'] %}active{% endif %}">
+        <i class="fa-solid fa-users"></i>
+        <span>User</span>
+      </a>
+
+    {% elif current_user.role in ['dosen', 'lecturer'] %}
+      <a href="/lecturer/dashboard" class="bottom-nav-item {% if active_menu == 'dashboard' %}active{% endif %}">
+        <i class="fa-solid fa-gauge-high"></i>
+        <span>Dashboard</span>
+      </a>
+      <button type="button" class="bottom-nav-item {% if active_menu == 'kelas' %}active{% endif %}" onclick="toggleBottomPopover(event, 'popover-dosen-kelas')">
+        <i class="fa-solid fa-school"></i>
+        <span>Kelas</span>
+      </button>
+      <button type="button" class="bottom-nav-item {% if active_menu == 'tugas' %}active{% endif %}" onclick="toggleBottomPopover(event, 'popover-dosen-tugas')">
+        <i class="fa-solid fa-clipboard-list"></i>
+        <span>Tugas</span>
+      </button>
+      <button type="button" class="bottom-nav-item {% if active_menu in ['matakuliah', 'modul'] %}active{% endif %}" onclick="toggleBottomPopover(event, 'popover-dosen-modul')">
+        <i class="fa-solid fa-book-open"></i>
+        <span>Modul</span>
+      </button>
+
+    {% else %}
+      <a href="/student/dashboard" class="bottom-nav-item {% if active_menu == 'dashboard' %}active{% endif %}">
+        <i class="fa-solid fa-gauge-high"></i>
+        <span>Dashboard</span>
+      </a>
+      <a href="/student/kelas" class="bottom-nav-item {% if active_menu == 'kelas' %}active{% endif %}" style="position: relative; {% if due_daily_review or active_in_class_task %}opacity: 0.65;{% endif %}">
+        <i class="fa-solid fa-school"></i>
+        <span>Kelas</span>
+        {% if active_in_class_task %}<i class="fa-solid fa-lock" style="position: absolute; top: 6px; right: 26%; font-size: 8px; color: #f59e0b;"></i>
+        {% elif due_daily_review %}<i class="fa-solid fa-lock" style="position: absolute; top: 6px; right: 26%; font-size: 8px; color: #ef4444;"></i>{% endif %}
+      </a>
+      <a href="/student/tugas" class="bottom-nav-item {% if active_menu == 'tugas' %}active{% endif %}" style="position: relative; {% if due_daily_review or active_in_class_task %}opacity: 0.65;{% endif %}">
+        <i class="fa-solid fa-file-lines"></i>
+        <span>Tugas</span>
+        {% if active_in_class_task %}<i class="fa-solid fa-lock" style="position: absolute; top: 6px; right: 26%; font-size: 8px; color: #f59e0b;"></i>
+        {% elif due_daily_review %}<i class="fa-solid fa-lock" style="position: absolute; top: 6px; right: 26%; font-size: 8px; color: #ef4444;"></i>{% endif %}
+      </a>
+      <a href="/student/daily-review" class="bottom-nav-item {% if active_menu == 'daily_review' %}active{% endif %}" style="position: relative; {% if active_in_class_task %}opacity: 0.65;{% endif %}">
+        <i class="fa-solid fa-bolt" {% if due_daily_review %}style="color: #ef4444;"{% elif active_in_class_task %}style="color: #f59e0b;"{% endif %}></i>
+        <span>Daily Review</span>
+        {% if active_in_class_task %}
+          <i class="fa-solid fa-lock" style="position: absolute; top: 6px; right: 26%; font-size: 8px; color: #f59e0b;"></i>
+        {% elif due_daily_review %}
+          <span style="position: absolute; top: 4px; right: calc(50% - 18px); width: 8px; height: 8px; background: #ef4444; border-radius: 50%; box-shadow: 0 0 6px #ef4444; animation: pulseRed 2s infinite;"></span>
+        {% endif %}
+      </a>
+    {% endif %}
+  </nav>
+
+  <!-- Mobile Popovers Backdrop Overlay -->
+  <div id="popoverBackdrop" class="popover-backdrop" onclick="closeAllBottomPopovers()"></div>
+
+  {% if current_user.role in ['dosen', 'lecturer'] %}
+  <!-- Popover Dosen: Pilih Kelas -->
+  <div id="popover-dosen-kelas" class="bottom-nav-popover">
+    <div class="popover-header">
+      <div class="popover-title">
+        <i class="fa-solid fa-school" style="color: var(--accent-primary);"></i>
+        <span>Pilih Kelas Diampu</span>
+      </div>
+      <button type="button" class="popover-close-btn" onclick="closeAllBottomPopovers()" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="popover-item-list">
+      <a href="/lecturer/kelas" class="popover-item {% if active_menu == 'kelas' and not request.query_params.get('mk_id') %}active{% endif %}">
+        <div class="popover-item-icon"><i class="fa-solid fa-border-all"></i></div>
+        <div style="flex: 1;">
+          <div>Semua Kelas</div>
+          <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 500;">Lihat ringkasan seluruh kelas</div>
+        </div>
+      </a>
+      {% if current_user.perkuliahan_assigned %}
+        {% for p in current_user.perkuliahan_assigned %}
+          <a href="/lecturer/kelas?mk_id={{ p.mata_kuliah_id }}" class="popover-item {% if active_menu == 'kelas' and request.query_params.get('mk_id') == (p.mata_kuliah_id|string) %}active{% endif %}">
+            <div class="popover-item-icon"><i class="fa-solid fa-chalkboard-user"></i></div>
+            <div style="flex: 1; min-width: 0;">
+              <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ p.mata_kuliah.name if p.mata_kuliah else ('Matkul ' ~ loop.index) }}</div>
+              <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 500;">Kelas: {{ p.kelas.name if p.kelas else '-' }} (Angkatan {{ p.kelas.angkatan if p.kelas else '-' }})</div>
+            </div>
+          </a>
+        {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Popover Dosen: Pilih Tugas -->
+  <div id="popover-dosen-tugas" class="bottom-nav-popover">
+    <div class="popover-header">
+      <div class="popover-title">
+        <i class="fa-solid fa-clipboard-list" style="color: var(--accent-primary);"></i>
+        <span>Pilih Tugas Perkuliahan</span>
+      </div>
+      <button type="button" class="popover-close-btn" onclick="closeAllBottomPopovers()" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="popover-item-list">
+      <a href="/lecturer/tugas" class="popover-item {% if active_menu == 'tugas' and not request.query_params.get('mk_id') %}active{% endif %}">
+        <div class="popover-item-icon"><i class="fa-solid fa-border-all"></i></div>
+        <div style="flex: 1;">
+          <div>Semua Tugas</div>
+          <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 500;">Daftar tugas seluruh mata kuliah</div>
+        </div>
+      </a>
+      {% if current_user.perkuliahan_assigned %}
+        {% for p in current_user.perkuliahan_assigned %}
+          <a href="/lecturer/tugas?mk_id={{ p.mata_kuliah_id }}" class="popover-item {% if active_menu == 'tugas' and request.query_params.get('mk_id') == (p.mata_kuliah_id|string) %}active{% endif %}">
+            <div class="popover-item-icon"><i class="fa-solid fa-file-signature"></i></div>
+            <div style="flex: 1; min-width: 0;">
+              <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ p.mata_kuliah.name if p.mata_kuliah else ('Matkul ' ~ loop.index) }}</div>
+              <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 500;">Kelas: {{ p.kelas.name }}</div>
+            </div>
+          </a>
+        {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Popover Dosen: Pilih Modul -->
+  <div id="popover-dosen-modul" class="bottom-nav-popover">
+    <div class="popover-header">
+      <div class="popover-title">
+        <i class="fa-solid fa-book-open" style="color: var(--accent-primary);"></i>
+        <span>Pilih Modul Workspace</span>
+      </div>
+      <button type="button" class="popover-close-btn" onclick="closeAllBottomPopovers()" aria-label="Tutup">&times;</button>
+    </div>
+    <div class="popover-item-list">
+      <a href="/lecturer/matakuliah" class="popover-item {% if active_menu in ['matakuliah', 'modul'] and not perkuliahan %}active{% endif %}">
+        <div class="popover-item-icon"><i class="fa-solid fa-border-all"></i></div>
+        <div style="flex: 1;">
+          <div>Semua Mata Kuliah</div>
+          <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 500;">Lihat seluruh workspace perkuliahan</div>
+        </div>
+      </a>
+      {% if current_user.perkuliahan_assigned %}
+        {% for p in current_user.perkuliahan_assigned %}
+          <a href="/lecturer/matakuliah/{{ p.id }}" class="popover-item {% if (active_menu in ['matakuliah', 'modul']) and (perkuliahan and perkuliahan.id == p.id) %}active{% endif %}">
+            <div class="popover-item-icon"><i class="fa-solid fa-layer-group"></i></div>
+            <div style="flex: 1; min-width: 0;">
+              <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ p.mata_kuliah.name if p.mata_kuliah else ('Matkul ' ~ loop.index) }}</div>
+              <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 500;">Kelas: {{ p.kelas.name if p.kelas else '-' }} • {{ p.modules|length if p.modules else 0 }} Modul</div>
+            </div>
+          </a>
+        {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Logout Confirmation Modal -->
+  <div id="logoutConfirmModal" class="modal-backdrop" style="display: none; background: rgba(15, 23, 42, 0.5); z-index: 999999;">
+    <div class="modal-content" style="max-width: 400px; text-align: center; padding: 28px 24px; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);">
+      <div style="width: 54px; height: 54px; background: rgba(239, 68, 68, 0.12); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; color: var(--accent-danger);">
+        <i class="fa-solid fa-right-from-bracket" style="font-size: 26px;"></i>
+      </div>
+      <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--text-primary); margin-bottom: 8px;">Konfirmasi Log Out</h3>
+      <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 24px;">
+        Apakah Anda yakin ingin keluar dari akun Anda sekarang?
+      </p>
+
+      <div style="display: flex; gap: 12px; justify-content: center;">
+        <button type="button" onclick="closeModal('logoutConfirmModal')" class="btn btn-outline" style="flex: 1; padding: 10px; font-weight: 700;">
+          Batal
+        </button>
+        <a href="/auth/logout" class="btn" style="flex: 1; padding: 10px; font-weight: 700; background: var(--accent-danger); color: #ffffff; text-align: center; text-decoration: none; border-radius: var(--radius-md);">
+          Ya, Log Out
+        </a>
+      </div>
+    </div>
+  </div>
+  <!-- Global CRUD Verification Toast Modal -->
+  <div id="crudSuccessModal" class="modal-backdrop" style="display: none; background: rgba(15, 23, 42, 0.4); z-index: 9999999;">
+    <div class="modal-content" style="max-width: 380px; text-align: center; padding: 28px 24px; border: 1px solid rgba(16, 185, 129, 0.3); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);">
+      <div style="width: 52px; height: 52px; background: rgba(16, 185, 129, 0.15); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px auto; color: #10b981;">
+        <i class="fa-solid fa-circle-check" style="font-size: 28px;"></i>
+      </div>
+      <h3 style="font-size: 1.15rem; color: var(--text-primary); margin-bottom: 6px;">Berhasil!</h3>
+      <p id="crudSuccessMessage" style="font-size: 0.88rem; color: var(--text-secondary); margin: 0;">
+        Operasi berhasil diperbarui.
+      </p>
+    </div>
+  </div>
+
+  <!-- Global Pre-Exam Warning & Timer Duration Modal (Mahasiswa) -->
+  <div id="preExamWarningModal" class="modal-backdrop" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 9999999; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box;">
+    <div class="modal-content" style="max-width: 500px; width: 100%; text-align: center; border: 1px solid rgba(226, 232, 240, 0.9); border-radius: 20px; padding: 32px 24px; background: #ffffff; box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35); position: relative; overflow: hidden;">
+      
+      <!-- Top Accent Bar: Gradient Amber to Indigo -->
+      <div style="position: absolute; top: 0; left: 0; right: 0; height: 5px; background: linear-gradient(90deg, #f59e0b, #ef4444, #6366f1);"></div>
+
+      <!-- Icon Header with glowing badge -->
+      <div style="width: 64px; height: 64px; background: rgba(245, 158, 11, 0.12); border: 2px solid rgba(245, 158, 11, 0.28); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 2px auto 14px auto; color: #d97706; box-shadow: 0 0 20px rgba(245, 158, 11, 0.2);">
+        <i class="fa-solid fa-stopwatch" style="font-size: 28px;"></i>
+      </div>
+
+      <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25); color: #b45309; padding: 3px 12px; border-radius: 9999px; font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;">
+        <i class="fa-solid fa-triangle-exclamation" style="font-size: 11px;"></i> PERINGATAN MEMULAI UJIAN
+      </div>
+
+      <h2 id="preExamModalTitle" style="color: #0f172a; font-weight: 900; font-size: 1.35rem; margin: 0 0 8px 0; line-height: 1.3;">
+        Konfirmasi Mulai Ujian
+      </h2>
+
+      <p id="preExamModalSub" style="color: #64748b; font-size: 0.88rem; line-height: 1.5; margin: 0 0 16px 0;">
+        Ujian ini menggunakan sistem penghitung waktu mundur otomatis sesuai durasi yang ditetapkan dosen pengampu.
+      </p>
+
+      <!-- Duration Highlight Card (Dosen Setting) -->
+      <div style="background: linear-gradient(135deg, rgba(238, 242, 255, 0.85), rgba(254, 243, 199, 0.5)); border: 1.5px solid rgba(99, 102, 241, 0.25); border-radius: 14px; padding: 14px 18px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; text-align: left;">
+        <div>
+          <span style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #4338ca; display: block; margin-bottom: 2px;">
+            <i class="fa-solid fa-clock"></i> DURASI UJIAN (SETTING DOSEN)
+          </span>
+          <div style="font-size: 1.6rem; font-weight: 900; color: #1e1b4b; line-height: 1.1;">
+            <span id="preExamDurationText">15 Menit</span>
+          </div>
+          <span style="font-size: 0.74rem; color: #64748b; font-weight: 600;">Batas waktu pengerjaan seluruh butir soal</span>
+        </div>
+        <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(99, 102, 241, 0.15); display: flex; align-items: center; justify-content: center; color: #4f46e5; flex-shrink: 0;">
+          <i class="fa-solid fa-hourglass-half" style="font-size: 22px;"></i>
+        </div>
+      </div>
+
+      <!-- Warning Rules Checklist -->
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 22px; text-align: left; font-size: 0.83rem; line-height: 1.45; color: #334155;">
+        <div style="display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px;">
+          <div style="color: #ef4444; margin-top: 1px;"><i class="fa-solid fa-ban" style="font-size: 14px;"></i></div>
+          <div><strong style="color: #dc2626;">Tidak Bisa Keluar:</strong> Ketika ujian dimulai, Anda <strong>tidak bisa keluar / membatalkan</strong> hingga selesai.</div>
+        </div>
+        <div style="display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px;">
+          <div style="color: #ef4444; margin-top: 1px;"><i class="fa-solid fa-shield-halved" style="font-size: 14px;"></i></div>
+          <div><strong style="color: #dc2626;">Dilarang Keluar Tab:</strong> Sistem mendeteksi perpindahan tab. Jika keluar 2 kali, lembar ujian akan <strong>langsung dikumpulkan otomatis</strong>.</div>
+        </div>
+        <div style="display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px;">
+          <div style="color: #d97706; margin-top: 1px;"><i class="fa-solid fa-clock-rotate-left" style="font-size: 14px;"></i></div>
+          <div><strong style="color: #b45309;">Timer Terus Berjalan:</strong> Waktu terus dihitung mundur sesuai durasi yang diatur oleh dosen.</div>
+        </div>
+        <div style="display: flex; align-items: flex-start; gap: 10px;">
+          <div style="color: #4f46e5; margin-top: 1px;"><i class="fa-solid fa-paper-plane" style="font-size: 14px;"></i></div>
+          <div><strong style="color: #4338ca;">Auto-Submit Otomatis:</strong> Jawaban yang telah terisi akan otomatis terkirim saat waktu habis.</div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="button" onclick="closePreExamModal()" class="btn btn-danger" style="flex: 1; min-width: 130px; padding: 11px 14px; font-size: 0.88rem; font-weight: 800; border-radius: 10px; background: linear-gradient(135deg, #ef4444, #dc2626); color: #ffffff !important; border: none; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25); display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+          <i class="fa-solid fa-xmark" style="font-size: 13px; color: #ffffff;"></i> Batal / Nanti Dulu
+        </button>
+        <a id="preExamConfirmBtn" href="#" class="btn btn-primary" style="flex: 1.4; min-width: 190px; padding: 11px 18px; font-size: 0.88rem; font-weight: 800; border-radius: 10px; background: linear-gradient(135deg, #4f46e5, #4338ca); color: #ffffff !important; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35); border: none;">
+          <i class="fa-solid fa-play" style="font-size: 11px; color: #ffffff;"></i> <span id="preExamConfirmBtnText">Mulai Ujian Sekarang</span>
+        </a>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="/static/js/main.js?v=5.3"></script>
+  <script>
+    function toggleBottomPopover(event, popoverId) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      const popover = document.getElementById(popoverId);
+      const backdrop = document.getElementById('popoverBackdrop');
+      if (!popover) return;
+
+      const isOpen = popover.classList.contains('active');
+      closeAllBottomPopovers();
+
+      if (!isOpen) {
+        popover.classList.add('active');
+        if (backdrop) backdrop.classList.add('active');
+        document.body.style.overflow = 'hidden';
+      }
+    }
+
+    function closeAllBottomPopovers() {
+      document.querySelectorAll('.bottom-nav-popover').forEach(function(p) {
+        p.classList.remove('active');
+      });
+      const backdrop = document.getElementById('popoverBackdrop');
+      if (backdrop) backdrop.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    /* --- Pre-Exam Modal Logic & Global Interceptor --- */
+    function openPreExamModal(url, title, duration) {
+      const modal = document.getElementById('preExamWarningModal');
+      const titleEl = document.getElementById('preExamModalTitle');
+      const durTextEl = document.getElementById('preExamDurationText');
+      const btnEl = document.getElementById('preExamConfirmBtn');
+      const btnTextEl = document.getElementById('preExamConfirmBtnText');
+
+      if (title && titleEl) titleEl.textContent = title;
+      else if (titleEl) titleEl.textContent = "Konfirmasi Mulai Ujian";
+
+      if (duration && durTextEl) {
+        durTextEl.textContent = duration + " Menit";
+        if (btnTextEl) btnTextEl.textContent = "Mulai Ujian (" + duration + " Menit)";
+      } else if (durTextEl) {
+        durTextEl.textContent = "15 Menit";
+        if (btnTextEl) btnTextEl.textContent = "Mulai Ujian Sekarang";
+      }
+
+      if (btnEl) btnEl.href = url;
+      if (modal) modal.style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+
+      // Parse level and ref_id from url to fetch exact setting from backend
+      const match = url.match(/\/student\/quiz\/([^\/?#]+)\/([^\/?#]+)/);
+      if (match) {
+        const level = match[1];
+        const refId = match[2];
+        fetch(`/student/quiz/${level}/${refId}/meta`)
+          .then(res => {
+            if (!res.ok) throw new Error();
+            return res.json();
+          })
+          .then(data => {
+            if (data && data.duration_minutes) {
+              if (durTextEl) durTextEl.textContent = data.duration_minutes + " Menit";
+              if (data.title && titleEl) titleEl.textContent = data.title;
+              if (btnTextEl) btnTextEl.textContent = "Mulai Ujian (" + data.duration_minutes + " Menit)";
+            }
+          })
+          .catch(() => {});
+      }
+    }
+
+    function closePreExamModal() {
+      const modal = document.getElementById('preExamWarningModal');
+      if (modal) modal.style.display = 'none';
+      document.body.style.overflow = '';
+    }
+
+    document.addEventListener('click', function(e) {
+      const link = e.target.closest('a');
+      if (!link) return;
+
+      const href = link.getAttribute('href');
+      if (!href) return;
+
+      // Intercept any link pointing to /student/quiz/ (except the confirm button inside modal itself)
+      if (href.startsWith('/student/quiz/') && link.id !== 'preExamConfirmBtn') {
+        e.preventDefault();
+        e.stopPropagation();
+        const title = link.getAttribute('data-exam-title') || link.getAttribute('title') || link.innerText.trim();
+        const duration = link.getAttribute('data-exam-duration') || '';
+        openPreExamModal(href, title, duration);
+      }
+    });
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeAllBottomPopovers();
+        closePreExamModal();
+      }
+    });
+
+    {% if current_user and current_user.role == 'mahasiswa' %}
+    // Real-time synchronization for In-Class Task Blocking Modal
+    (function() {
+      let isChecking = false;
+      function checkInClassTaskStatus() {
+        if (isChecking) return;
+        isChecking = true;
+        fetch('/student/api/check-in-class-task')
+          .then(res => res.json())
+          .then(data => {
+            isChecking = false;
+            if (data && data.has_active_task) {
+              if (window.location.pathname !== '/student/dashboard') {
+                window.location.href = '/student/dashboard?in_class_block=1';
+              } else {
+                const modal = document.getElementById('blockingInClassTaskModal');
+                if (!modal) {
+                  window.location.reload();
+                }
+              }
+            }
+          })
+          .catch(() => {
+            isChecking = false;
+          });
+      }
+
+      try {
+        const channel = new BroadcastChannel('cogniretain_sync_channel');
+        channel.onmessage = function(event) {
+          if (event.data && event.data.type === 'IN_CLASS_TASK_CREATED') {
+            checkInClassTaskStatus();
+          }
+        };
+      } catch(e) {}
+
+      window.addEventListener('storage', function(e) {
+        if (e.key === 'cogniretain_tugas_sync') {
+          checkInClassTaskStatus();
+        }
+      });
+
+      // Poll every 8 seconds
+      setInterval(checkInClassTaskStatus, 8000);
+    })();
+    {% endif %}
+  </script>
+  {% block extra_script %}{% endblock %}
+</body>
+</html>

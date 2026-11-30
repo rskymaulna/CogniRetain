@@ -1,0 +1,100 @@
+# ==============================================================================
+# CogniRetain LMS - .gitignore
+# ==============================================================================
+
+# Python & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environments
+env/
+venv/
+.venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Environment Variables & Secrets
+.env
+.env.*
+!.env.example
+
+# Local Databases (SQLite)
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Testing, Coverage & Type/Lint Caches
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+.cache/
+
+# Logs, Scratch & Temporary Debug Files
+*.log
+logs/
+scratch/
+tmp/
+temp/
+/crop_*.png
+/scrollbar_crop.png
+
+# Runtime Storage (Uploads, Submissions, Staging Drafts)
+storage/uploads/*
+storage/submissions/*
+storage/staging/*
+!storage/**/.gitkeep
+
+# Large ML Model Weights (>100 MB GitHub limit)
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.onnx
+models/**/*.bin
+
+# Local VPS Deployment Cheat-Sheet (contains server IP)
+vps_deploy_command.md
+
+# IDE, Editors & AI Assistant Local Configs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.claude/
+.codegraph/
+
+# OS Generated Files
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+ehthumbs.db

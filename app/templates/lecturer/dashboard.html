@@ -1,0 +1,487 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Dosen — CogniRetain{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+.content-body {
+  padding: 16px 18px 28px 18px !important;
+}
+
+.dashboard-flat-master {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md); 
+  padding: 32px;
+  width: 100%;
+  box-sizing: border-box;
+  box-shadow: none;
+}
+
+.flat-card {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  transition: border-color 0.2s ease;
+}
+
+.flat-card:hover {
+  border-color: rgba(99, 102, 241, 0.4);
+  box-shadow: none;
+}
+
+.chart-container-card {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: border-color 0.2s ease;
+}
+
+.chart-container-card:hover {
+  box-shadow: none;
+  border-color: rgba(99, 102, 241, 0.4);
+}
+
+.perkuliahan-flat-card {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 245px;
+  transition: border-color 0.2s ease;
+}
+
+.perkuliahan-flat-card:hover {
+  border-color: var(--accent-primary);
+  box-shadow: none;
+}
+
+@media (max-width: 992px) {
+  .dashboard-flat-master {
+    padding: 20px;
+  }
+}
+
+/* Hero Welcome Banner on Desktop: Spacious & Luxurious */
+.hero-welcome-banner {
+  background: linear-gradient(135deg, #3730a3, #4f46e5);
+  border-radius: var(--radius-lg);
+  padding: 28px 32px;
+  margin-bottom: 24px;
+  color: #ffffff;
+  box-shadow: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.flat-card,
+.dashboard-flat-master .flat-card {
+  padding: 20px 24px !important;
+}
+
+@media (max-width: 768px) {
+  .hero-welcome-banner {
+    padding: 16px 18px !important;
+    gap: 12px !important;
+    margin-bottom: 16px !important;
+  }
+  
+  .hero-welcome-banner h1 {
+    font-size: 1.35rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .flat-card,
+  .dashboard-flat-master .flat-card {
+    padding: 16px 18px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-welcome-banner {
+    padding: 14px 16px !important;
+    gap: 10px !important;
+    margin-bottom: 14px !important;
+  }
+  
+  .hero-welcome-banner h1 {
+    font-size: 1.2rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .flat-card,
+  .dashboard-flat-master .flat-card {
+    padding: 14px 16px !important;
+  }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-flat-master">
+
+  <!-- Welcome Hero Banner (Flat Indigo Accent) -->
+  <div class="hero-welcome-banner">
+    <div style="max-width: 720px;">
+      <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.18); padding: 4px 14px; border-radius: 9999px; font-size: 0.8rem; font-weight: 700; color: #ffffff; margin-bottom: 10px; border: 1px solid rgba(255, 255, 255, 0.25);">
+        <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 13px; color: #fef08a;"></i> Workspace Dosen Pengampu
+      </div>
+      <h1 style="font-size: 1.85rem; font-weight: 900; color: #ffffff; margin: 0; line-height: 1.25; letter-spacing: -0.01em;">
+        Selamat datang, {{ current_user.full_name or current_user.username }}! 👋
+      </h1>
+      <p style="color: rgba(255, 255, 255, 0.9); margin-top: 8px; font-size: 0.92rem; font-weight: 500; line-height: 1.5; margin-bottom: 0;">
+        Kelola modul perkuliahan, generator soal kuis AI, dan pantau performa retensi belajar mahasiswa secara real-time.
+      </p>
+    </div>
+  </div>
+
+  <!-- Supporting Summary KPI Cards (Flat Grid) -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;">
+    
+    <div class="flat-card" style="padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; border-left: 4px solid {% if not has_attempts %}#94a3b8{% elif metrics.retention_score >= 75 %}#10b981{% else %}#f59e0b{% endif %};">
+      <div>
+        <div style="font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">RATA-RATA RETENSI MEMORI</div>
+        <div style="font-size: 1.85rem; font-weight: 900; color: {% if not has_attempts %}#64748b{% elif metrics.retention_score >= 75 %}#10b981{% else %}#f59e0b{% endif %}; margin-top: 2px; line-height: 1.1;">
+          {% if has_attempts %}{{ metrics.retention_score }}%{% else %}0%{% endif %}
+        </div>
+        <div style="font-size: 0.75rem; color: {% if not has_attempts %}#64748b{% elif metrics.retention_score >= 75 %}#10b981{% else %}#f59e0b{% endif %}; font-weight: 700; margin-top: 4px; display: inline-flex; align-items: center; gap: 4px;">
+          {% if not has_attempts %}
+            <i class="fa-solid fa-circle-info" style="font-size: 12px;"></i> Belum Ada Ujian Selesai
+          {% elif metrics.retention_score >= 75 %}
+            <i class="fa-solid fa-arrow-trend-up" style="font-size: 12px;"></i> Target 75% Terlampaui
+          {% else %}
+            <i class="fa-solid fa-triangle-exclamation" style="font-size: 12px;"></i> Perlu Peningkatan (&lt;75%)
+          {% endif %}
+        </div>
+      </div>
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: {% if not has_attempts %}rgba(148, 163, 184, 0.1){% elif metrics.retention_score >= 75 %}rgba(16, 185, 129, 0.1){% else %}rgba(245, 158, 11, 0.1){% endif %}; display: flex; align-items: center; justify-content: center; color: {% if not has_attempts %}#64748b{% elif metrics.retention_score >= 75 %}#10b981{% else %}#f59e0b{% endif %};">
+        <i class="fa-solid fa-brain" style="font-size: 18px;"></i>
+      </div>
+    </div>
+
+    <div class="flat-card" style="padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; border-left: 4px solid #10b981;">
+      <div>
+        <div style="font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">TOTAL KELAS DIAMPU</div>
+        <div style="font-size: 1.85rem; font-weight: 900; color: var(--text-primary); margin-top: 2px; line-height: 1.1;">{{ metrics.total_classes }} Kelas</div>
+        <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-top: 4px;">Aktif Semester Ini</div>
+      </div>
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(16, 185, 129, 0.1); display: flex; align-items: center; justify-content: center; color: #10b981;">
+        <i class="fa-solid fa-school" style="font-size: 18px;"></i>
+      </div>
+    </div>
+
+    <div class="flat-card" style="padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; border-left: 4px solid #6366f1;">
+      <div>
+        <div style="font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">MATA KULIAH</div>
+        <div style="font-size: 1.85rem; font-weight: 900; color: var(--text-primary); margin-top: 2px; line-height: 1.1;">{{ metrics.total_courses }} Matkul</div>
+        <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-top: 4px;">Kurikulum Berbasis Modul</div>
+      </div>
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(99, 102, 241, 0.1); display: flex; align-items: center; justify-content: center; color: #6366f1;">
+        <i class="fa-solid fa-book-open" style="font-size: 18px;"></i>
+      </div>
+    </div>
+
+    <div class="flat-card" style="padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; border-left: 4px solid #f59e0b;">
+      <div>
+        <div style="font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">TUGAS PERLU DINILAI</div>
+        <div style="font-size: 1.85rem; font-weight: 900; color: #f59e0b; margin-top: 2px; line-height: 1.1;">{{ metrics.tugas_to_grade }} Berkas</div>
+        <div style="font-size: 0.75rem; color: #f59e0b; font-weight: 700; margin-top: 4px;">Memerlukan Perhatian</div>
+      </div>
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(245, 158, 11, 0.1); display: flex; align-items: center; justify-content: center; color: #f59e0b;">
+        <i class="fa-solid fa-clipboard-list" style="font-size: 18px;"></i>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- VISUALIZATION SECTION: MAIN RETENTION CHART + MASTERY DISTRIBUTION (Responsive Stack on Mobile) -->
+  <div class="dashboard-charts-grid">
+    
+    <!-- Main Combo Chart (Bar + Spline Benchmark) -->
+    <div class="chart-container-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+            <span class="badge badge-success" style="font-size: 0.75rem; padding: 4px 10px;">
+              <i class="fa-solid fa-chart-line" style="font-size: 12px;"></i> ANALISIS REAL-TIME
+            </span>
+            <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Spaced Repetition & Retrieval Practice</span>
+          </div>
+          <h3 style="font-size: 1.2rem; font-weight: 900; color: var(--text-primary); margin: 0;">
+            Akurasi Retensi Ingatan per Kelas
+          </h3>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 14px;">
+          <div style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-muted); font-weight: 700;">
+            <span style="width: 12px; height: 12px; background: #6366f1; border-radius: 3px; display: inline-block;"></span> Rata-rata Kelas
+            <span style="width: 12px; height: 2px; background: #10b981; border-top: 2px dashed #10b981; display: inline-block; margin-left: 8px;"></span> Benchmark (75%)
+          </div>
+        </div>
+      </div>
+
+      <div style="position: relative; flex: 1; min-height: 250px; width: 100%; min-width: 0; overflow: hidden;">
+        <canvas id="retentionComboChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Right Doughnut Chart (Kategori Retensi) -->
+    <div class="chart-container-card">
+      <div style="margin-bottom: 16px;">
+        <span class="badge badge-primary" style="font-size: 0.75rem; padding: 4px 10px; margin-bottom: 4px; display: inline-block;">
+          DISTRIBUSI PEMAHAMAN
+        </span>
+        <h3 style="font-size: 1.15rem; font-weight: 900; color: var(--text-primary); margin: 4px 0 0 0;">
+          Kategori Retensi Mahasiswa
+        </h3>
+      </div>
+
+      <div style="position: relative; flex: 1; min-height: 190px; width: 100%; min-width: 0; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+        <canvas id="masteryDoughnutChart" style="max-height: 190px; max-width: 100%; width: 100% !important;"></canvas>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border-color);">
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
+          <span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--text-primary);">
+            <span style="width: 10px; height: 10px; background: #10b981; border-radius: 50%;"></span> Sangat Baik (≥85%)
+          </span>
+          <strong style="color: #10b981;">{{ dist_data[0] }}%</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
+          <span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--text-primary);">
+            <span style="width: 10px; height: 10px; background: #6366f1; border-radius: 50%;"></span> Cukup Baik (70-84%)
+          </span>
+          <strong style="color: #6366f1;">{{ dist_data[1] }}%</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem;">
+          <span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--text-primary);">
+            <span style="width: 10px; height: 10px; background: #f59e0b; border-radius: 50%;"></span> Perlu Intervensi (<70%)
+          </span>
+          <strong style="color: #f59e0b;">{{ dist_data[2] }}%</strong>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Perkuliahan & Fast-Access Workspace Section -->
+  <div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+      <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+        Penugasan Perkuliahan & Akses Cepat Workspace
+      </h3>
+      <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;">Total {{ perkuliahan_list|length }} Penugasan Aktif</span>
+    </div>
+    
+    <!-- 2 - 3 Column Flat Cards Grid -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px;">
+      {% for p in perkuliahan_list %}
+      <div class="perkuliahan-flat-card">
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px;">
+            <div style="width: 42px; height: 42px; border-radius: 12px; background: rgba(79, 70, 229, 0.1); display: flex; align-items: center; justify-content: center; color: var(--accent-primary);">
+              <i class="fa-solid fa-book-open" style="font-size: 18px;"></i>
+            </div>
+            <span class="badge badge-info" style="font-weight: 800; font-size: 0.8rem;" title="Kelas {{ p.kelas.name }}">
+              <i class="fa-solid fa-users" style="font-size: 12px; vertical-align: middle; margin-right: 2px;"></i> {{ p.kelas.name }}
+            </span>
+          </div>
+
+          <h4 style="font-size: 1.15rem; font-weight: 800; color: var(--text-primary); margin: 0 0 8px 0; line-height: 1.3;">{{ p.mata_kuliah.name }}</h4>
+          
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+            <span class="badge badge-outline" style="font-size: 0.76rem;">Kode: <code>{{ p.mata_kuliah.kode_mk }}</code></span>
+            <span class="badge badge-outline" style="font-size: 0.76rem;">{{ p.modules|length }} Modul</span>
+          </div>
+
+          <div style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 16px;">
+            <i class="fa-solid fa-calendar-days" style="font-size: 13px; vertical-align: middle; margin-right: 4px;"></i>
+            Semester {{ p.semester_aktif }} ({{ p.tahun_ajaran }})
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border-color); padding-top: 14px; margin-top: 12px;">
+          <a href="/lecturer/matakuliah/{{ p.id }}" class="btn btn-primary" style="width: 100%; font-size: 0.83rem; padding: 9px 14px; font-weight: 700; background: #4f46e5; border: none; color: #ffffff !important; display: flex; align-items: center; justify-content: center; gap: 6px;">
+            <i class="fa-solid fa-book-open" style="color: #ffffff;"></i> Kelola Modul Materi
+          </a>
+          <div style="display: flex; gap: 8px;">
+            <a href="/lecturer/kelas/{{ p.id }}" class="btn btn-outline" style="flex: 1; font-size: 0.8rem; padding: 7px 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 4px;">
+              <i class="fa-solid fa-users"></i> Detail Kelas
+            </a>
+            <a href="/lecturer/tugas?mk_id={{ p.mata_kuliah_id }}" class="btn btn-outline" style="flex: 1; font-size: 0.8rem; padding: 7px 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 4px;">
+              <i class="fa-solid fa-clipboard-list"></i> Tugas
+            </a>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="flat-card" style="grid-column: 1 / -1; padding: 36px; text-align: center; color: var(--text-muted);">
+        Belum ada penugasan perkuliahan.
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Chart 1: Main Retention Combo Bar + Spline Line Chart
+  const ctxCombo = document.getElementById('retentionComboChart');
+  if (ctxCombo) {
+    const canvasCtx = ctxCombo.getContext('2d');
+    
+    // Vertical Color Gradient for Bar Chart
+    const barGradient = canvasCtx.createLinearGradient(0, 0, 0, 260);
+    barGradient.addColorStop(0, 'rgba(79, 70, 229, 0.85)');
+    barGradient.addColorStop(1, 'rgba(99, 102, 241, 0.25)');
+
+    new Chart(ctxCombo, {
+      type: 'bar',
+      data: {
+        labels: {{ (chart_labels or []) | tojson }},
+        datasets: [
+          {
+            type: 'bar',
+            label: 'Akurasi Retensi (%)',
+            data: {{ (chart_data or []) | tojson }},
+            backgroundColor: barGradient,
+            borderColor: '#4f46e5',
+            borderWidth: 2,
+            borderRadius: 8,
+            borderSkipped: false,
+            barPercentage: 0.55
+          },
+          {
+            type: 'line',
+            label: 'Target Benchmark (75%)',
+            data: {{ (benchmark_data or []) | tojson }},
+            borderColor: '#ef4444',
+            borderWidth: 2,
+            borderDash: [5, 5],
+            pointRadius: 0,
+            fill: false,
+            tension: 0
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: 'index',
+          intersect: false
+        },
+        scales: {
+          x: {
+            grid: {
+              display: false
+            },
+            ticks: {
+              font: {
+                family: 'Inter, system-ui, sans-serif',
+                size: 11,
+                weight: '700'
+              },
+              color: '#64748b'
+            }
+          },
+          y: {
+            beginAtZero: true,
+            max: 100,
+            grid: {
+              color: 'rgba(226, 232, 240, 0.6)',
+              borderDash: [3, 3]
+            },
+            ticks: {
+              font: {
+                family: 'Inter, system-ui, sans-serif',
+                size: 11
+              },
+              color: '#64748b',
+              callback: function(val) { return val + '%'; }
+            }
+          }
+        },
+        plugins: {
+          legend: {
+            display: false
+          },
+          tooltip: {
+            backgroundColor: 'rgba(15, 23, 42, 0.92)',
+            titleFont: { family: 'Inter', size: 13, weight: 'bold' },
+            bodyFont: { family: 'Inter', size: 12 },
+            padding: 12,
+            cornerRadius: 8,
+            displayColors: true,
+            callbacks: {
+              label: function(context) {
+                return ' ' + context.dataset.label + ': ' + context.parsed.y + '%';
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  // Chart 2: Doughnut Ring Chart for Student Mastery Distribution
+  const ctxDoughnut = document.getElementById('masteryDoughnutChart');
+  if (ctxDoughnut) {
+    const hasAttempts = {{ 1 if has_attempts else 0 }};
+    const doughnutData = hasAttempts ? {{ dist_data | tojson }} : [0, 0, 100];
+    const doughnutColors = hasAttempts ? ['#10b981', '#6366f1', '#f59e0b'] : ['#e2e8f0', '#e2e8f0', '#cbd5e1'];
+    const doughnutLabels = hasAttempts 
+      ? ['Sangat Baik (≥85%)', 'Cukup Baik (70-84%)', 'Perlu Intervensi (<70%)']
+      : ['Belum Ada Aktivitas Mahasiswa'];
+
+    new Chart(ctxDoughnut, {
+      type: 'doughnut',
+      data: {
+        labels: doughnutLabels,
+        datasets: [{
+          data: doughnutData,
+          backgroundColor: doughnutColors,
+          borderWidth: 3,
+          borderColor: '#ffffff',
+          hoverOffset: hasAttempts ? 6 : 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '72%',
+        plugins: {
+          legend: {
+            display: false
+          },
+          tooltip: {
+            enabled: !!hasAttempts,
+            backgroundColor: 'rgba(15, 23, 42, 0.92)',
+            padding: 10,
+            cornerRadius: 8,
+            callbacks: {
+              label: function(context) {
+                return ' ' + context.label + ': ' + context.parsed + '% Mahasiswa';
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

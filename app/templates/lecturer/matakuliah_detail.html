@@ -1,0 +1,773 @@
+{% extends "base.html" %}
+{% block title %}Workspace {{ perkuliahan.mata_kuliah.name }} — CogniRetain{% endblock %}
+
+{% block extra_head %}
+{% endblock %}
+
+{% block content %}
+<div class="flat-master-container">
+
+<!-- Top Header Banner (Flat Design) -->
+<div class="flat-card" style="margin-bottom: 20px; padding: 24px; background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: none;">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+    <div>
+      <h2 style="font-size: 1.8rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+        {{ perkuliahan.mata_kuliah.name }}
+      </h2>
+      <div style="display: flex; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap;">
+        <span class="badge badge-info"><i class="fa-solid fa-hashtag" style="font-size: 11px;"></i> {{ perkuliahan.mata_kuliah.kode_mk }}</span>
+        <span class="badge badge-success"><i class="fa-solid fa-school" style="font-size: 11px;"></i> Kelas {{ perkuliahan.kelas.name }}</span>
+        <span style="font-size: 0.85rem; color: var(--text-secondary);">
+          Semester {{ perkuliahan.semester_aktif }} ({{ perkuliahan.tahun_ajaran }}) • {{ perkuliahan.mata_kuliah.sks }} SKS
+        </span>
+      </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div style="display: flex; gap: 16px; background: #ffffff; padding: 12px 20px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+      <div style="text-align: center;">
+        <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">Modul</div>
+        <div style="font-weight: 800; font-size: 1.2rem; color: var(--accent-primary);">{{ perkuliahan.modules|length }}</div>
+      </div>
+      <div style="width: 1px; background: var(--border-color);"></div>
+      <div style="text-align: center;">
+        <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700;">Soal Staging</div>
+        <div style="font-weight: 800; font-size: 1.2rem; color: var(--accent-warning);">{{ staging_questions|length }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Top Control Toolbar Card (Flat Design) -->
+<div class="flat-card" style="margin-bottom: 24px; padding: 20px 24px; background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: none;">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <div style="width: 42px; height: 42px; border-radius: var(--radius-md); background: rgba(79, 70, 229, 0.1); display: flex; align-items: center; justify-content: center; color: var(--accent-primary);">
+        <i class="fa-solid fa-sliders" style="font-size: 20px;"></i>
+      </div>
+      <div>
+        <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--text-primary); margin: 0;">Kontrol Struktur & Staging Modul</h3>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+      <button class="btn btn-primary" onclick="openModal('uploadAutoModal')" style="padding: 10px 18px; border-radius: var(--radius-md); font-weight: 700; display: inline-flex; align-items: center; gap: 8px; background: #4f46e5; border: none; color: #ffffff !important; box-shadow: none; cursor: pointer;">
+        <i class="fa-solid fa-cloud-arrow-up" style="color: #ffffff; font-size: 15px;"></i>
+        <span>Upload & Segmentasi Otomatis</span>
+      </button>
+
+      {% if staging_questions %}
+        <a href="/lecturer/soal-staging/{{ perkuliahan.id }}" class="btn btn-warning" style="display: flex; align-items: center; gap: 6px; border-radius: var(--radius-md); padding: 9px 16px; font-weight: 700;">
+          <i class="fa-solid fa-circle-question"></i> Review Bank Soal Staging ({{ staging_questions|length }})
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- FULL-WIDTH WORKSPACE FOR ADDED MODULE CARDS -->
+<div>
+  <!-- CENTER/MAIN WORKSPACE: MODULE CARDS IN FLEXIBLE GRID (1-4 Columns) -->
+  {% set total_mods = perkuliahan.modules|length %}
+  {% set col_count = [total_mods, 4]|min if total_mods > 0 else 1 %}
+  <div class="module-grid-proportional modules-flexible-grid grid-cols-{{ col_count }}" id="lecturerModulesGrid">
+    <!-- Added Modules Displayed as Clean Vertical Cards -->
+    {% if perkuliahan.modules %}
+      {% for mod in perkuliahan.modules %}
+        {% set ns = namespace(target_id=None) %}
+        {% for chap in mod.chapters %}
+          {% for sub in chap.subchapters %}
+            {% if not ns.target_id %}
+              {% set ns.target_id = sub.id %}
+            {% endif %}
+          {% endfor %}
+        {% endfor %}
+
+        <div class="module-card-premium" id="module-card-{{ mod.id }}" style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: none; display: flex; flex-direction: column; {% if not mod.is_active %}border-style: dashed; border-color: #cbd5e1; background: #fafafa;{% endif %}">
+          <div style="padding: 22px; display: flex; flex-direction: column; justify-content: space-between; flex: 1;">
+            <div>
+              <!-- Top Header Row: Icon Avatar + Status Badge + Action Buttons -->
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <div class="module-avatar-icon" style="{% if not mod.is_active %}background: rgba(148, 163, 184, 0.15); color: #64748b;{% endif %}">
+                    <i class="fa-solid fa-layer-group" style="font-size: 18px;"></i>
+                  </div>
+                  <!-- Status Indicator Badge -->
+                  <div id="module-status-badge-{{ mod.id }}">
+                    {% if mod.is_active %}
+                      <span class="badge" style="font-size: 0.7rem; font-weight: 800; background: rgba(16, 185, 129, 0.12); color: #059669; border: 1px solid rgba(16, 185, 129, 0.25); padding: 3px 8px; border-radius: 9999px; display: inline-flex; align-items: center; gap: 4px;">
+                        <i class="fa-solid fa-circle-check" style="font-size: 10px;"></i> Aktif
+                      </span>
+                    {% else %}
+                      <span class="badge" style="font-size: 0.7rem; font-weight: 800; background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.25); padding: 3px 8px; border-radius: 9999px; display: inline-flex; align-items: center; gap: 4px;">
+                        <i class="fa-solid fa-eye-slash" style="font-size: 10px;"></i> Nonaktif
+                      </span>
+                    {% endif %}
+                  </div>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <!-- Toggle Active Status Button -->
+                  <button type="button" 
+                    id="module-toggle-btn-{{ mod.id }}"
+                    onclick="toggleModuleStatus('{{ mod.id }}', '{{ perkuliahan.id }}')" 
+                    class="module-action-btn" 
+                    style="width: 32px; height: 32px; border-radius: 8px; border: 1px solid {% if mod.is_active %}#e2e8f0{% else %}#fde68a{% endif %}; background: {% if mod.is_active %}#f8fafc{% else %}#fef3c7{% endif %}; color: {% if mod.is_active %}#64748b{% else %}#d97706{% endif %}; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease;" 
+                    title="{% if mod.is_active %}Klik untuk Menonaktifkan Modul (Sembunyikan dari Mahasiswa){% else %}Klik untuk Mengaktifkan Modul (Buka untuk Mahasiswa){% endif %}">
+                    <i class="fa-solid {% if mod.is_active %}fa-toggle-on{% else %}fa-toggle-off{% endif %}" style="font-size: 16px; color: {% if mod.is_active %}#10b981{% else %}#94a3b8{% endif %};"></i>
+                  </button>
+
+                  <button type="button" onclick="openEditModModal('{{ mod.id }}', '{{ mod.title|e }}')" class="module-action-btn edit-btn" title="Edit Modul">
+                    <i class="fa-solid fa-pen-to-square" style="font-size: 13px;"></i>
+                  </button>
+                  <button type="button" onclick="openDeleteModModal('{{ mod.id }}', '{{ mod.title|e }}')" class="module-action-btn delete-btn" title="Hapus Modul">
+                    <i class="fa-solid fa-trash-can" style="font-size: 13px;"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Title & Module Meta Info -->
+              <h3 class="module-card-title" style="font-size: 1.1rem; font-weight: 800; margin-bottom: 8px;">{{ mod.title }}</h3>
+
+              {% if not mod.is_active %}
+                <div id="module-hidden-alert-{{ mod.id }}" style="margin-bottom: 12px; background: rgba(245, 158, 11, 0.08); border: 1px dashed rgba(245, 158, 11, 0.4); border-radius: 8px; padding: 6px 10px; font-size: 0.74rem; color: #b45309; display: flex; align-items: center; gap: 6px; font-weight: 600;">
+                  <i class="fa-solid fa-eye-slash" style="font-size: 11px;"></i>
+                  <span>Modul ini dinonaktifkan dan tersembunyi dari murid.</span>
+                </div>
+              {% endif %}
+              
+              <!-- Stats Pills Row -->
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+                <span class="module-stat-pill pill-indigo">
+                  <i class="fa-solid fa-book-open" style="font-size: 11px;"></i> {{ mod.chapters|length }} Bab
+                </span>
+                <span class="module-stat-pill pill-cyan">
+                  <i class="fa-solid fa-file-lines" style="font-size: 11px;"></i> {{ mod.chapters|map(attribute='subchapters')|map('length')|sum }} Subbab
+                </span>
+              </div>
+
+              <!-- Date & Time (Clean, Under Bab & Subbab, No Container, No 'Diupload') -->
+              <div style="display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--text-muted); font-weight: 600; margin-bottom: 14px;">
+                <i class="fa-regular fa-clock" style="font-size: 11px; color: var(--text-muted);"></i>
+                <span>{{ mod.created_at|format_datetime }}</span>
+              </div>
+            </div>
+
+            <!-- Bottom Action CTA -->
+            <div style="border-top: 1px solid rgba(226, 232, 240, 0.6); padding-top: 14px; margin-top: 14px;">
+              {% if ns.target_id %}
+                <a href="/lecturer/materi/{{ ns.target_id }}" class="btn btn-primary" style="padding: 10px 16px; border-radius: var(--radius-md); font-weight: 700; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; background: #4f46e5; border: none; color: #ffffff !important; box-shadow: none;">
+                  <i class="fa-solid fa-book-open" style="color: #ffffff;"></i> Detail Materi
+                </a>
+              {% else %}
+                <button type="button" onclick="openModal('addSubModal');" class="btn btn-outline" style="padding: 10px 16px; border-radius: var(--radius-md); font-weight: 700; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                  <i class="fa-solid fa-circle-plus"></i> Tambah Subbab Materi
+                </button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <!-- Empty State Card -->
+      <div class="flat-card" style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; background: #ffffff; border: 1px solid var(--border-color);">
+        <div style="width: 64px; height: 64px; background: rgba(79, 70, 229, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; color: var(--accent-primary);">
+          <i class="fa-solid fa-folder-plus" style="font-size: 28px;"></i>
+        </div>
+        <h3 style="color: var(--text-primary); margin-bottom: 8px;">Belum Ada Modul Ditambahkan</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem; max-width: 480px; margin: 0 auto 24px;">
+          Mulai dengan mengunggah berkas dokumen materi (PDF/DOCX) untuk segmentasi modul dan bab otomatis menggunakan AI.
+        </p>
+        <button onclick="openModal('uploadAutoModal')" class="btn btn-primary" style="padding: 12px 24px; background: #6366f1; border: none; border-radius: var(--radius-md); font-weight: 700; display: inline-flex; align-items: center; gap: 8px;">
+          <i class="fa-solid fa-cloud-arrow-up"></i> Upload & Segmentasi Otomatis
+        </button>
+      </div>
+    {% endif %}
+
+  </div>
+</div>
+
+</div>
+
+<!-- Modal Tambah Modul -->
+<div id="addModModal" class="modal-backdrop" style="display: none;" onclick="if(event.target === this) closeModal('addModModal')">
+  <div class="modal-content">
+    <h3>Tambah Modul Utama</h3>
+    <form action="/lecturer/modules/create" method="POST">
+      <input type="hidden" name="perkuliahan_id" value="{{ perkuliahan.id }}">
+      <div class="form-group">
+        <label>Judul Modul</label>
+        <input type="text" name="title" class="form-control" placeholder="mis. Modul 1: Konsep Basis Data Relasional" required>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+        <button type="button" onclick="closeModal('addModModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Modul</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Tambah Bab -->
+<div id="addChapModal" class="modal-backdrop" style="display: none;" onclick="if(event.target === this) closeModal('addChapModal')">
+  <div class="modal-content">
+    <h3>Tambah Bab Dalam Modul</h3>
+    <form action="/lecturer/chapters/create" method="POST">
+      <input type="hidden" name="perkuliahan_id" value="{{ perkuliahan.id }}">
+      {% if perkuliahan.modules %}
+      <input type="hidden" name="module_id" value="{{ perkuliahan.modules[0].id }}">
+      {% endif %}
+      <div class="form-group">
+        <label>Urutan Bab</label>
+        <input type="number" name="order_number" class="form-control" value="1" required>
+      </div>
+      <div class="form-group">
+        <label>Judul Bab</label>
+        <input type="text" name="title" class="form-control" placeholder="mis. Bab 1: Normalisasi Basis Data" required>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+        <button type="button" onclick="closeModal('addChapModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Bab</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Tambah Subbab (File / Teks) -->
+<div id="addSubModal" class="modal-backdrop" style="display: none;" onclick="if(event.target === this) closeModal('addSubModal')">
+  <div class="modal-content" style="max-width: 600px;">
+    <h3>Tambah Subbab Materi (File / Input Teks Direct)</h3>
+    <form action="/lecturer/subchapters/create" method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="perkuliahan_id" value="{{ perkuliahan.id }}">
+      <div class="form-group">
+        <label>Pilih Bab Induk</label>
+        <select name="chapter_id" class="form-control" required>
+          {% for mod in perkuliahan.modules %}
+            {% for chap in mod.chapters %}
+              <option value="{{ chap.id }}">Bab {{ chap.order_number }}: {{ chap.title }}</option>
+            {% endfor %}
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Judul Subbab</label>
+        <input type="text" name="title" class="form-control" placeholder="mis. Bentuk Normal Pertama (1NF)" required>
+      </div>
+
+      <div class="form-group">
+        <label>Opsi 1: Unggah Berkas Dokumen (PDF / DOCX)</label>
+        <input type="file" name="file" class="form-control" accept=".pdf,.docx">
+      </div>
+
+      <div class="form-group">
+        <label>Opsi 2: Ketik / Tempel Teks Materi Langsung (Raw Text)</label>
+        <textarea name="raw_text" class="form-control" rows="4" placeholder="Ketik isi teks materi subbab di sini..."></textarea>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+        <button type="button" onclick="closeModal('addSubModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary">Unggah & Ekstrak Teks</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Edit Judul Modul -->
+<div id="editModModal" class="modal-backdrop" style="display: none;" onclick="if(event.target === this) closeModal('editModModal')">
+  <div class="modal-content">
+    <h3>Edit Judul Modul</h3>
+    <form action="/lecturer/modules/update" method="POST">
+      <input type="hidden" name="perkuliahan_id" value="{{ perkuliahan.id }}">
+      <input type="hidden" name="module_id" id="edit_module_id" value="">
+      <div class="form-group">
+        <label>Judul Modul</label>
+        <input type="text" name="title" id="edit_module_title" class="form-control" placeholder="Ketik judul modul baru..." required>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+        <button type="button" onclick="closeModal('editModModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Konfirmasi Hapus Modul -->
+<div id="deleteModModal" class="modal-backdrop" style="display: none;" onclick="if(event.target === this) closeModal('deleteModModal')">
+  <div class="modal-content" style="max-width: 440px; text-align: center; padding: 28px 24px;">
+    <div style="width: 56px; height: 56px; background: rgba(239, 68, 68, 0.12); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; color: var(--accent-danger);">
+      <i class="fa-solid fa-triangle-exclamation" style="font-size: 26px;"></i>
+    </div>
+    <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--text-primary); margin-bottom: 8px;">Konfirmasi Hapus Modul</h3>
+    <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 24px;">
+      Apakah Anda yakin ingin menghapus modul <strong id="delete_module_title_text" style="color: var(--text-primary);"></strong>? Seluruh bab, subbab, serta jadwal spaced repetition dan riwayat daily review terkait modul ini akan terhapus permanen.
+    </p>
+
+    <form id="deleteModForm" action="" method="POST">
+      <input type="hidden" name="perkuliahan_id" value="{{ perkuliahan.id }}">
+      <div style="display: flex; gap: 12px; justify-content: center;">
+        <button type="button" onclick="closeModal('deleteModModal')" class="btn btn-outline" style="flex: 1; padding: 10px; font-weight: 700;">
+          Batal
+        </button>
+        <button type="submit" class="btn" style="flex: 1; padding: 10px; font-weight: 700; background: #ef4444; color: #ffffff; border: none; border-radius: var(--radius-md);">
+          Ya, Hapus Modul
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openEditModModal(modId, modTitle) {
+  document.getElementById('edit_module_id').value = modId;
+  document.getElementById('edit_module_title').value = modTitle;
+  openModal('editModModal');
+}
+
+function openDeleteModModal(modId, modTitle) {
+  document.getElementById('delete_module_title_text').innerText = modTitle;
+  document.getElementById('deleteModForm').action = '/lecturer/modules/' + modId + '/delete';
+  openModal('deleteModModal');
+}
+</script>
+
+<!-- Modal Upload & Segmentasi Otomatis -->
+<div id="uploadAutoModal" class="modal-backdrop" style="display: none;" onclick="if(event.target === this) closeModal('uploadAutoModal')">
+  <div class="modal-content" style="max-width: 600px;">
+    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
+      <div style="width: 48px; height: 48px; border-radius: var(--radius-md); background: linear-gradient(135deg, rgba(79, 70, 229, 0.15), rgba(124, 58, 237, 0.15)); display: flex; align-items: center; justify-content: center; color: #7c3aed;">
+        <i class="fa-solid fa-file-waveform" style="font-size: 20px;"></i>
+      </div>
+      <div>
+        <h3 style="margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--text-primary);">Upload & Segmentasi Otomatis</h3>
+      </div>
+    </div>
+
+    <form action="/lecturer/modules/upload-auto" method="POST" enctype="multipart/form-data" onsubmit="showSegmentationLoading()">
+      <input type="hidden" name="perkuliahan_id" value="{{ perkuliahan.id }}">
+
+      <div class="form-group">
+        <label style="font-weight: 700;">Judul Modul</label>
+        <input type="text" name="title" class="form-control" placeholder="mis. Modul 1: Konsep Basis Data Relasional" required>
+      </div>
+
+      <div class="form-group">
+        <label style="font-weight: 700;">Unggah Berkas Materi</label>
+        <div id="uploadDropzone" class="file-dropzone-box" onclick="document.getElementById('autoFileInput').click()">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+            <div style="width: 48px; height: 48px; background: rgba(79, 70, 229, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--accent-primary);">
+              <i class="fa-solid fa-cloud-arrow-up" style="font-size: 22px;"></i>
+            </div>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin: 0;">
+              Klik atau seret file ke sini<br>
+              <strong style="color: var(--text-primary);">PDF atau DOCX (Maks. 10 MB, PDF 1 s.d. 100 Halaman)</strong>
+            </p>
+            <div style="display: flex; align-items: center; gap: 6px; margin-top: 4px;">
+              <span class="file-tag tag-pdf">PDF (1-100 Hal)</span>
+              <span class="file-tag tag-docx">DOCX (Maks 10MB)</span>
+            </div>
+          </div>
+        </div>
+        <input type="file" name="file" id="autoFileInput" class="form-control" accept=".pdf,.docx" required style="display: none;" onchange="updateFileIndicator(this, 'uploadDropzone')">
+      </div>
+
+      <div style="background: rgba(59, 130, 246, 0.06); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 16px; border: 1px solid rgba(59, 130, 246, 0.15);">
+        <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0; line-height: 1.5;">
+          <strong style="color: var(--accent-primary);">ℹ️ Ketentuan Berkas:</strong> Format berkas yang didukung adalah <strong>.pdf</strong> (1 s.d. 100 halaman) dan <strong>.docx</strong> dengan ukuran berkas 1 byte s.d. 10 MB. Sistem mendeteksi heading dan pola penomoran untuk menyusun struktur Bab & Subbab secara otomatis.
+        </p>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+        <button type="button" onclick="closeModal('uploadAutoModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn" style="background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; border: none; font-weight: 700; display: flex; align-items: center; gap: 6px;">
+          <i class="fa-solid fa-bolt"></i> Proses & Segmentasi
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Loading Informasi Segmentasi & Ekstraksi -->
+<div id="segmentationLoadingModal" class="modal-backdrop" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.75); z-index: 999999; align-items: center; justify-content: center;">
+  <div class="modal-content" style="max-width: 480px; text-align: center; padding: 36px 30px; border-radius: var(--radius-lg); border: 1px solid var(--border-color); background: #ffffff; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);">
+    
+    <!-- Spinner & Icon Container -->
+    <div style="position: relative; width: 80px; height: 80px; margin: 0 auto 20px auto; display: flex; align-items: center; justify-content: center;">
+      <div style="position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 3px solid rgba(124, 58, 237, 0.15); border-top-color: #7c3aed; animation: spinSeg 1s infinite linear;"></div>
+      <div style="position: absolute; width: 72%; height: 72%; border-radius: 50%; border: 3px solid rgba(79, 70, 229, 0.15); border-bottom-color: #4f46e5; animation: spinSegRev 1.5s infinite linear;"></div>
+      <div style="width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, #4f46e5, #7c3aed); display: flex; align-items: center; justify-content: center; color: white; box-shadow: none;">
+        <i class="fa-solid fa-file-waveform" style="font-size: 18px;"></i>
+      </div>
+    </div>
+
+    <!-- Title & Dynamic Subtitle -->
+    <h3 style="margin: 0 0 8px 0; font-size: 1.25rem; font-weight: 800; color: var(--text-primary);">Memproses & Segmentasi Modul</h3>
+    <p id="segLoadingStatus" style="font-size: 0.9rem; color: var(--text-muted); margin: 0 0 20px 0; min-height: 24px; font-weight: 500;">
+      Mengunggah berkas materi ke server...
+    </p>
+
+    <!-- Animated Progress Bar -->
+    <div style="width: 100%; height: 6px; background: rgba(226, 232, 240, 0.2); border-radius: 10px; overflow: hidden; position: relative;">
+      <div id="segProgressBar" style="width: 20%; height: 100%; background: linear-gradient(90deg, #4f46e5, #7c3aed, #ec4899); border-radius: 10px; transition: width 0.5s ease;"></div>
+    </div>
+
+    <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 18px; line-height: 1.4;">
+      Mohon tunggu sebentar, sistem sedang mengekstrak teks, gambar, serta struktur Bab & Subbab secara otomatis.
+    </p>
+  </div>
+</div>
+
+<style>
+@keyframes spinSeg {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes spinSegRev {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+.file-dropzone-box {
+  border: 2px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 24px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  background: rgba(79, 70, 229, 0.03);
+}
+.file-dropzone-box:hover, .file-dropzone-box.dragover {
+  border-color: #6366f1 !important;
+  background: rgba(99, 102, 241, 0.08) !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.15) !important;
+}
+.file-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 6px;
+  letter-spacing: 0.5px;
+}
+.tag-pdf { background: rgba(244, 63, 94, 0.12); color: #f43f5e; border: 1px solid rgba(244, 63, 94, 0.25); }
+.tag-docx { background: rgba(2, 132, 199, 0.12); color: #0284c7; border: 1px solid rgba(2, 132, 199, 0.25); }
+.tag-txt { background: rgba(16, 185, 129, 0.12); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.25); }
+</style>
+
+<script>
+function formatFileSize(bytes) {
+  if (!bytes || bytes === 0) return '0 Bytes';
+  const k = 1024;
+  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+}
+
+function updateFileIndicator(input, dropzoneId) {
+  var dropzone = document.getElementById(dropzoneId || 'uploadDropzone');
+  if (!dropzone) return;
+
+  if (input.files && input.files[0]) {
+    var file = input.files[0];
+    var ext = file.name.split('.').pop().toLowerCase();
+    var sizeStr = formatFileSize(file.size);
+
+    var badgeBg = 'linear-gradient(135deg, #6366f1, #4f46e5)';
+    var iconClass = 'fa-file-lines';
+    var extLabel = ext.toUpperCase();
+
+    if (ext === 'pdf') {
+      badgeBg = 'linear-gradient(135deg, #f43f5e, #e11d48)';
+      iconClass = 'fa-file-pdf';
+      extLabel = 'PDF';
+    } else if (ext === 'docx' || ext === 'doc') {
+      badgeBg = 'linear-gradient(135deg, #0284c7, #2563eb)';
+      iconClass = 'fa-file-word';
+      extLabel = 'DOCX';
+    } else if (ext === 'txt') {
+      badgeBg = 'linear-gradient(135deg, #10b981, #059669)';
+      iconClass = 'fa-file-code';
+      extLabel = 'TXT';
+    }
+
+    dropzone.style.borderColor = '#6366f1';
+    dropzone.style.background = 'rgba(99, 102, 241, 0.05)';
+    dropzone.style.boxShadow = '0 4px 14px rgba(99, 102, 241, 0.12)';
+
+    dropzone.innerHTML = `
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px; text-align: left;">
+        <div style="display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1;">
+          <div style="width: 46px; height: 46px; border-radius: 12px; background: ${badgeBg}; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; flex-shrink: 0; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+            <i class="fa-solid ${iconClass}" style="font-size: 18px;"></i>
+            <span style="font-size: 0.62rem; font-weight: 800; text-transform: uppercase; margin-top: 1px; letter-spacing: 0.5px;">${extLabel}</span>
+          </div>
+          <div style="min-width: 0; flex: 1;">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 2px;">
+              <span style="font-weight: 700; font-size: 0.9rem; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px;" title="${file.name}">${file.name}</span>
+              <span style="background: rgba(16, 185, 129, 0.12); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.72rem; padding: 2px 8px; border-radius: 20px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;">
+                <i class="fa-solid fa-circle-check" style="font-size: 11px;"></i> Terpilih
+              </span>
+            </div>
+            <p style="margin: 0; font-size: 0.78rem; color: var(--text-muted); font-weight: 500;">
+              Ukuran: <strong style="color: var(--text-primary);">${sizeStr}</strong> • Format: <span style="text-transform: uppercase; font-weight: 700; color: var(--accent-primary);">${ext}</span>
+            </p>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+          <button type="button" onclick="event.stopPropagation(); document.getElementById('${input.id}').click();" class="btn" style="font-size: 0.78rem; padding: 6px 12px; background: rgba(99, 102, 241, 0.1); color: var(--accent-primary); border: 1px solid rgba(99, 102, 241, 0.2); font-weight: 700; border-radius: var(--radius-md);">
+            Ganti
+          </button>
+          <button type="button" onclick="event.stopPropagation(); clearFileUpload('${input.id}', '${dropzoneId}');" class="btn" style="font-size: 0.78rem; padding: 6px 10px; background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); font-weight: 700; border-radius: var(--radius-md);" title="Batal / Hapus Berkas">
+            <i class="fa-solid fa-xmark" style="font-size: 14px;"></i>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+}
+
+function clearFileUpload(inputId, dropzoneId) {
+  var input = document.getElementById(inputId);
+  var dropzone = document.getElementById(dropzoneId);
+  if (input) input.value = '';
+  if (!dropzone) return;
+
+  dropzone.style.borderColor = 'var(--border-color)';
+  dropzone.style.background = 'rgba(79, 70, 229, 0.03)';
+  dropzone.style.boxShadow = 'none';
+
+  dropzone.innerHTML = `
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+      <div style="width: 48px; height: 48px; background: rgba(79, 70, 229, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--accent-primary);">
+        <i class="fa-solid fa-cloud-arrow-up" style="font-size: 22px;"></i>
+      </div>
+      <p style="font-size: 0.9rem; color: var(--text-muted); margin: 0;">
+        Klik atau seret file ke sini<br>
+        <strong style="color: var(--text-primary);">PDF atau DOCX</strong>
+      </p>
+      <div style="display: flex; align-items: center; gap: 6px; margin-top: 4px;">
+        <span class="file-tag tag-pdf">PDF</span>
+        <span class="file-tag tag-docx">DOCX</span>
+      </div>
+    </div>
+  `;
+}
+
+function setupDragAndDrop(inputId, dropzoneId) {
+  var dropzone = document.getElementById(dropzoneId);
+  var input = document.getElementById(inputId);
+  if (!dropzone || !input) return;
+
+  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(function(eventName) {
+    dropzone.addEventListener(eventName, function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }, false);
+  });
+
+  ['dragenter', 'dragover'].forEach(function(eventName) {
+    dropzone.addEventListener(eventName, function() {
+      dropzone.classList.add('dragover');
+    }, false);
+  });
+
+  ['dragleave', 'drop'].forEach(function(eventName) {
+    dropzone.addEventListener(eventName, function() {
+      dropzone.classList.remove('dragover');
+    }, false);
+  });
+
+  dropzone.addEventListener('drop', function(e) {
+    var dt = e.dataTransfer;
+    if (dt && dt.files && dt.files.length > 0) {
+      input.files = dt.files;
+      updateFileIndicator(input, dropzoneId);
+    }
+  }, false);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  setupDragAndDrop('autoFileInput', 'uploadDropzone');
+});
+
+function showSegmentationLoading() {
+  closeModal('uploadAutoModal');
+  var loadingModal = document.getElementById('segmentationLoadingModal');
+  if (loadingModal) {
+    loadingModal.style.display = 'flex';
+  }
+
+  var statusElem = document.getElementById('segLoadingStatus');
+  var progressElem = document.getElementById('segProgressBar');
+
+  var steps = [
+    { text: "Mengunggah berkas materi ke server...", width: "25%" },
+    { text: "Mengekstrak teks & mendeteksi struktur Bab...", width: "55%" },
+    { text: "Mengekstrak gambar & menyusun Subbab...", width: "85%" },
+    { text: "Memfinalisasi modul dan menyimpan materi...", width: "95%" }
+  ];
+
+  var currentStep = 0;
+  var interval = setInterval(function() {
+    currentStep++;
+    if (currentStep < steps.length) {
+      if (statusElem) statusElem.innerText = steps[currentStep].text;
+      if (progressElem) progressElem.style.width = steps[currentStep].width;
+    } else {
+      clearInterval(interval);
+    }
+  }, 2200);
+}
+
+function applyLecturerModuleUI(moduleId, isActive) {
+  const btn = document.getElementById('module-toggle-btn-' + moduleId);
+  const badge = document.getElementById('module-status-badge-' + moduleId);
+  const card = document.getElementById('module-card-' + moduleId);
+
+  if (badge) {
+    if (isActive) {
+      badge.innerHTML = '<span class="badge" style="font-size: 0.7rem; font-weight: 800; background: rgba(16, 185, 129, 0.12); color: #059669; border: 1px solid rgba(16, 185, 129, 0.25); padding: 3px 8px; border-radius: 9999px; display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-circle-check" style="font-size: 10px;"></i> Aktif</span>';
+    } else {
+      badge.innerHTML = '<span class="badge" style="font-size: 0.7rem; font-weight: 800; background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.25); padding: 3px 8px; border-radius: 9999px; display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-eye-slash" style="font-size: 10px;"></i> Nonaktif</span>';
+    }
+  }
+
+  if (btn) {
+    btn.title = isActive ? "Klik untuk Menonaktifkan Modul (Sembunyikan dari Mahasiswa)" : "Klik untuk Mengaktifkan Modul (Buka untuk Mahasiswa)";
+    btn.innerHTML = '<i class="fa-solid ' + (isActive ? 'fa-toggle-on' : 'fa-toggle-off') + '" style="font-size: 16px; color: ' + (isActive ? '#10b981' : '#94a3b8') + ';"></i>';
+    btn.style.background = isActive ? '#f8fafc' : '#fef3c7';
+    btn.style.borderColor = isActive ? '#e2e8f0' : '#fde68a';
+  }
+
+  if (card) {
+    const avatar = card.querySelector('.module-avatar-icon');
+    if (isActive) {
+      card.style.borderStyle = 'solid';
+      card.style.borderColor = 'var(--border-color)';
+      card.style.background = '#ffffff';
+      if (avatar) {
+        avatar.style.background = '';
+        avatar.style.color = '';
+      }
+      const alertEl = document.getElementById('module-hidden-alert-' + moduleId);
+      if (alertEl) alertEl.remove();
+    } else {
+      card.style.borderStyle = 'dashed';
+      card.style.borderColor = '#cbd5e1';
+      card.style.background = '#fafafa';
+      if (avatar) {
+        avatar.style.background = 'rgba(148, 163, 184, 0.15)';
+        avatar.style.color = '#64748b';
+      }
+      if (!document.getElementById('module-hidden-alert-' + moduleId)) {
+        const titleEl = card.querySelector('.module-card-title');
+        if (titleEl) {
+          const alertDiv = document.createElement('div');
+          alertDiv.id = 'module-hidden-alert-' + moduleId;
+          alertDiv.style.cssText = "margin-bottom: 12px; background: rgba(245, 158, 11, 0.08); border: 1px dashed rgba(245, 158, 11, 0.4); border-radius: 8px; padding: 6px 10px; font-size: 0.74rem; color: #b45309; display: flex; align-items: center; gap: 6px; font-weight: 600;";
+          alertDiv.innerHTML = '<i class="fa-solid fa-eye-slash" style="font-size: 11px;"></i><span>Modul ini dinonaktifkan dan tersembunyi dari murid.</span>';
+          titleEl.after(alertDiv);
+        }
+      }
+    }
+  }
+}
+
+async function toggleModuleStatus(moduleId, perkuliahanId) {
+  const btn = document.getElementById('module-toggle-btn-' + moduleId);
+  if (!btn) return;
+
+  btn.style.pointerEvents = 'none';
+  btn.style.opacity = '0.5';
+
+  try {
+    const formData = new FormData();
+    formData.append('perkuliahan_id', perkuliahanId);
+
+    const response = await fetch('/lecturer/modules/' + moduleId + '/toggle-status', {
+      method: 'POST',
+      body: formData,
+      headers: {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    });
+
+    if (!response.ok) {
+      let errMsg = 'Gagal mengubah status modul.';
+      try {
+        const errData = await response.json();
+        if (errData && errData.message) errMsg = errData.message;
+        else if (errData && errData.detail) errMsg = errData.detail;
+      } catch(e) {}
+      throw new Error(errMsg);
+    }
+    const data = await response.json();
+
+    if (data.status === 'success') {
+      const isActive = data.is_active;
+
+      // Update UI
+      applyLecturerModuleUI(moduleId, isActive);
+
+      // Broadcast real-time event to other tabs/windows and student view
+      try {
+        const syncPayload = {
+          type: 'MODULE_STATUS_CHANGED',
+          moduleId: Number(moduleId),
+          perkuliahanId: Number(perkuliahanId),
+          isActive: Boolean(isActive),
+          timestamp: Date.now()
+        };
+        if ('BroadcastChannel' in window) {
+          const bc = new BroadcastChannel('cogniretain_module_channel');
+          bc.postMessage(syncPayload);
+          bc.close();
+        }
+        localStorage.setItem('cogniretain_module_sync_event', JSON.stringify(syncPayload));
+      } catch (broadcastErr) {
+        console.warn('Realtime broadcast error:', broadcastErr);
+      }
+
+      // Show toast
+      const toastModal = document.getElementById('crudSuccessModal');
+      const toastMsg = document.getElementById('crudSuccessMessage');
+      if (toastModal && toastMsg) {
+        toastMsg.innerText = data.message || 'Status modul berhasil diperbarui.';
+        toastModal.style.display = 'flex';
+        setTimeout(function() {
+          toastModal.style.display = 'none';
+        }, 1500);
+      }
+    }
+  } catch (err) {
+    alert(err.message || 'Terjadi kesalahan saat mengubah status modul.');
+  } finally {
+    btn.style.pointerEvents = '';
+    btn.style.opacity = '1';
+  }
+}
+
+// Cross-tab synchronization listener for lecturer
+(function initLecturerRealtimeSync() {
+  const curPerkuliahanId = {{ perkuliahan.id }};
+  const handleIncomingSync = (data) => {
+    if (!data || data.type !== 'MODULE_STATUS_CHANGED') return;
+    if (Number(data.perkuliahanId) !== Number(curPerkuliahanId)) return;
+    applyLecturerModuleUI(data.moduleId, data.isActive);
+  };
+
+  if ('BroadcastChannel' in window) {
+    try {
+      const bc = new BroadcastChannel('cogniretain_module_channel');
+      bc.onmessage = (e) => handleIncomingSync(e.data);
+    } catch(e) {}
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'cogniretain_module_sync_event' && e.newValue) {
+      try {
+        handleIncomingSync(JSON.parse(e.newValue));
+      } catch(err) {}
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,275 @@
+<mxfile host="Electron" modified="2026-10-01T06:15:00.000Z" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/24.7.17 Chrome/128.0.6613.36 Electron/32.0.1 Safari/537.36" version="24.7.17" type="device">
+  <diagram id="cogniretain-multi-ai-cascade-compact" name="04_Arsitektur_Multi_AI_Cascade_Ringkas">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="980" pageHeight="1015" background="#FFFFFF" math="0" shadow="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ==================== HEADER ==================== -->
+        <mxCell id="hdr" value="&lt;b style=&quot;font-size: 14px;&quot;&gt;COGNIRETAIN LMS — ARSITEKTUR MULTI-AI PROVIDER CASCADE 5-TINGKAT&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 10px; color: #94A3B8;&quot;&gt;Pembangkit Soal Kuis Resilien 99.9%: Dosen Trigger → 5-Tier Fallback → Resilient JSON Parser → Draf Staging → Bank Soal DB&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#1E293B;fontColor=#FFFFFF;arcSize=6;shadow=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="900" height="46" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 1. TRIGGER & PRA-PEMROSESAN ==================== -->
+        <mxCell id="box-s1" value="1. TINGKAT PEMICU &amp;amp; PRA-PEMROSESAN AKADEMIK" style="swimlane;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#64748B;strokeWidth=1.5;rounded=1;arcSize=4;fontColor=#1E293B;fontStyle=1;fontSize=10;startSize=22;horizontal=1;collapsible=0;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="76" width="900" height="74" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s1-trig" value="&lt;b&gt;Pemicu Dosen UI&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#64748B&quot;&gt;Pilih Subbab / Modul&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;fontColor=#0F172A;fontSize=9;" vertex="1" parent="box-s1">
+          <mxGeometry x="15" y="27" width="195" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s1-quota" value="&lt;b&gt;Distribusi Kuota Soal&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#0369A1&quot;&gt;Subbab: 4 PG + 1 Esai | Modul: 10 PG + 5 Esai&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0F9FF;strokeColor=#38BDF8;fontColor=#0C4A6E;fontSize=9;" vertex="1" parent="box-s1">
+          <mxGeometry x="225" y="27" width="215" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s1-batch" value="&lt;b&gt;Smart Batch Splitter&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#B45309&quot;&gt;Kuota &amp;gt; 15 butir: Split 2 batch (Anti-Truncate)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#F59E0B;fontColor=#78350F;fontSize=9;" vertex="1" parent="box-s1">
+          <mxGeometry x="455" y="27" width="205" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="s1-prompt" value="&lt;b&gt;Standard Academic Prompt&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#15803D&quot;&gt;Anti-Meta, Kunci Esai 20-45 Kata, JSON Murni&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#4ADE80;fontColor=#14532D;fontSize=9;" vertex="1" parent="box-s1">
+          <mxGeometry x="675" y="27" width="210" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e1a" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#64748B;strokeWidth=1.2;" edge="1" parent="box-s1" source="s1-trig" target="s1-quota" />
+        <mxCell id="e1b" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#64748B;strokeWidth=1.2;" edge="1" parent="box-s1" source="s1-quota" target="s1-batch" />
+        <mxCell id="e1c" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#64748B;strokeWidth=1.2;" edge="1" parent="box-s1" source="s1-batch" target="s1-prompt" />
+
+        <!-- ==================== 2. CASCADE ENGINE 5-TINGKAT ==================== -->
+        <mxCell id="box-s2" value="2. MESIN HIERARKI MULTI-PROVIDER CASCADE 5-TINGKAT (FAILOVER ENGINE)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#3B82F6;strokeWidth=1.5;rounded=1;arcSize=4;fontColor=#1E3A8A;fontStyle=1;fontSize=10;startSize=22;horizontal=1;collapsible=0;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="160" width="900" height="395" as="geometry" />
+        </mxCell>
+
+        <!-- TIER 1 -->
+        <mxCell id="t1" value="&lt;b&gt;TIER 1 (PRIMARY): GOOGLE GEMINI API&lt;/b&gt; &lt;font color=&quot;#15803D&quot;&gt;[gemini-2.0-flash]&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#1E40AF&quot;&gt;• Latensi ~1.5s • Jendela konteks 1M token • Kepatuhan instruksi Indonesia terbaik&lt;br&gt;• Multi-candidate internal failover (&lt;i&gt;gemini-2.0-flash → gemini-flash-latest → 1.5-flash&lt;/i&gt;)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#2563EB;strokeWidth=1.5;fontColor=#1E3A8A;fontSize=9;align=left;spacingLeft=10;" vertex="1" parent="box-s2">
+          <mxGeometry x="15" y="30" width="505" height="58" as="geometry" />
+        </mxCell>
+
+        <!-- TIER 2 -->
+        <mxCell id="t2" value="&lt;b&gt;TIER 2 (SECONDARY): HUGGING FACE HUB&lt;/b&gt; &lt;font color=&quot;#4338CA&quot;&gt;[Qwen/Qwen2.5-7B-Instruct]&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#3730A3&quot;&gt;• Serverless Inference API • Model open-weight unggul untuk penalaran teknis&lt;br&gt;• Parameter baku JSON Object enforcement via OpenAI-compatible schema&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF2FF;strokeColor=#6366F1;strokeWidth=1.5;fontColor=#312E81;fontSize=9;align=left;spacingLeft=10;" vertex="1" parent="box-s2">
+          <mxGeometry x="15" y="102" width="505" height="58" as="geometry" />
+        </mxCell>
+
+        <!-- TIER 3 -->
+        <mxCell id="t3" value="&lt;b&gt;TIER 3 (TERTIARY): DEEPSEEK API&lt;/b&gt; &lt;font color=&quot;#0891B2&quot;&gt;[deepseek-chat V3]&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#155E75&quot;&gt;• Biaya per token paling ekonomis • Format JSON murni terstruktur sangat presisi&lt;br&gt;• HTTP POST REST API dengan parameter &lt;code&gt;response_format: {type: json_object}&lt;/code&gt;&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFEFF;strokeColor=#0891B2;strokeWidth=1.5;fontColor=#0E7490;fontSize=9;align=left;spacingLeft=10;" vertex="1" parent="box-s2">
+          <mxGeometry x="15" y="174" width="505" height="58" as="geometry" />
+        </mxCell>
+
+        <!-- TIER 4 -->
+        <mxCell id="t4" value="&lt;b&gt;TIER 4 (HARDWARE LPU): GROQ CLOUD / xAI GROK&lt;/b&gt; &lt;font color=&quot;#EA580C&quot;&gt;[llama-3.3-70b-versatile]&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#9A3412&quot;&gt;• Akselerator LPU (&amp;gt;300 token/dtk) • Model parameter besar 70B • Fallback: grok-2 (xAI)&lt;br&gt;• Penyelamat latensi saat provider cloud reguler mengalami antrean GPU padat&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=1.5;fontColor=#7C2D12;fontSize=9;align=left;spacingLeft=10;" vertex="1" parent="box-s2">
+          <mxGeometry x="15" y="246" width="505" height="58" as="geometry" />
+        </mxCell>
+
+        <!-- TIER 5 -->
+        <mxCell id="t5" value="&lt;b&gt;TIER 5 (SAFETY NET LOKAL): LOCAL NLP ENGINE&lt;/b&gt; &lt;font color=&quot;#15803D&quot;&gt;[100% On-Premise CPU]&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#166534&quot;&gt;• &lt;b&gt;KeyBERT + MiniLM-L12-v2:&lt;/b&gt; 100% Offline di server lokal • Nol Internet • Nol Biaya API&lt;br&gt;• &lt;b&gt;Mekanisme:&lt;/b&gt; Stopword ID (58 kata) • Pola definisional • Cloze deletion • Distractor Cosine&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#16A34A;strokeWidth=2;fontColor=#14532D;fontSize=9;align=left;spacingLeft=10;" vertex="1" parent="box-s2">
+          <mxGeometry x="15" y="318" width="505" height="64" as="geometry" />
+        </mxCell>
+
+        <!-- SIDEBAR LOGIKA FAILOVER RINGKAS -->
+        <mxCell id="p-failover" value="&lt;b style=&quot;font-size: 11px; color: #0F172A;&quot;&gt;LOGIKA FAILOVER OTOMATIS (SLA 99.9%)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#475569&quot;&gt;Eksekusi failover instan tanpa membebani Dosen:&lt;/font&gt;&lt;br&gt;&lt;br&gt;&lt;b style=&quot;color: #DC2626;&quot;&gt;Pemicu Transisi Antar-Tier:&lt;/b&gt;&lt;br&gt;• &lt;b&gt;HTTP 429:&lt;/b&gt; Rate limit / kuota bulanan habis.&lt;br&gt;• &lt;b&gt;HTTP 503 / 504:&lt;/b&gt; Server busy / timeout &amp;gt; 45s.&lt;br&gt;• &lt;b&gt;Sintaks Cacat:&lt;/b&gt; Output JSON rusak / halusinasi.&lt;br&gt;&lt;br&gt;&lt;b style=&quot;color: #2563EB;&quot;&gt;Orkestrasi Loop Bersiklus:&lt;/b&gt;&lt;br&gt;• Eksekusi berurutan: &lt;i&gt;Tier 1 → 2 → 3 → 4 → 5&lt;/i&gt;.&lt;br&gt;• Begitu soal valid diperoleh, loop langsung &lt;b&gt;BREAK&lt;/b&gt;.&lt;br&gt;• Tier 5 lokal menjamin sistem &lt;b&gt;TIDAK PERNAH CRASH&lt;/b&gt; meski internet terputus total." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.2;fontColor=#1E293B;fontSize=9;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="box-s2">
+          <mxGeometry x="535" y="30" width="350" height="170" as="geometry" />
+        </mxCell>
+
+        <!-- SIDEBAR SPEK TIER 5 RINGKAS -->
+        <mxCell id="p-local" value="&lt;b style=&quot;font-size: 11px; color: #166534;&quot;&gt;SPEK MESIN NLP LOKAL (TIER 5)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#334155&quot;&gt;Dijalankan saat seluruh API cloud eksternal offline:&lt;/font&gt;&lt;br&gt;&lt;br&gt;• &lt;b&gt;1. Ekstraksi Kata Kunci:&lt;/b&gt; KeyBERT mengekstrak n-gram berbasis representasi 384-D dari MiniLM-L12-v2.&lt;br&gt;• &lt;b&gt;2. Stopword Filtering:&lt;/b&gt; 58 kata fungsi bahasa Indonesia disaring agar kata kunci bermakna substantif.&lt;br&gt;• &lt;b&gt;3. Soal Pilihan Ganda (PG):&lt;/b&gt; Cloze deletion rumpang + pengecoh (distractor) berbasis Cosine Similarity.&lt;br&gt;• &lt;b&gt;4. Soal Esai:&lt;/b&gt; Pola definisional (&lt;i&gt;adalah, merupakan, disebut&lt;/i&gt;) menghasilkan kunci esai ringkas 20–45 kata." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#86EFAC;strokeWidth=1.2;fontColor=#1E293B;fontSize=9;align=left;spacingLeft=12;spacingRight=10;" vertex="1" parent="box-s2">
+          <mxGeometry x="535" y="212" width="350" height="170" as="geometry" />
+        </mxCell>
+
+        <!-- FAILOVER ARROWS -->
+        <mxCell id="ef1" value="HTTP 429 / Rate Limit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#DC2626;strokeWidth=1.5;dashed=1;fontColor=#DC2626;fontSize=8;fontStyle=1;" edge="1" parent="box-s2" source="t1" target="t2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ef2" value="HTTP 503 / Model Loading" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#DC2626;strokeWidth=1.5;dashed=1;fontColor=#DC2626;fontSize=8;fontStyle=1;" edge="1" parent="box-s2" source="t2" target="t3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ef3" value="504 Timeout / Busy" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#DC2626;strokeWidth=1.5;dashed=1;fontColor=#DC2626;fontSize=8;fontStyle=1;" edge="1" parent="box-s2" source="t3" target="t4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ef4" value="LPU Limit / All Cloud Offline" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#DC2626;strokeWidth=2;dashed=1;fontColor=#DC2626;fontSize=8;fontStyle=1;" edge="1" parent="box-s2" source="t4" target="t5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== 3. RESILIENT JSON PARSER ==================== -->
+        <mxCell id="box-s3" value="3. TINGKAT RESILIENT PARSER &amp;amp; VALIDASI DATA (DATA INTEGRITY LAYER)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#FAF5FF;strokeColor=#9333EA;strokeWidth=1.5;rounded=1;arcSize=4;fontColor=#581C87;fontStyle=1;fontSize=10;startSize=22;horizontal=1;collapsible=0;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="565" width="900" height="74" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p1" value="&lt;b&gt;1. Code-Fence Stripper&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6B21A8&quot;&gt;Hapus markdown ```json ... ```&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C084FC;fontColor=#3B0764;fontSize=9;" vertex="1" parent="box-s3">
+          <mxGeometry x="15" y="27" width="205" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p2" value="&lt;b&gt;2. Non-Strict JSON&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6B21A8&quot;&gt;json.loads(strict=False)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C084FC;fontColor=#3B0764;fontSize=9;" vertex="1" parent="box-s3">
+          <mxGeometry x="235" y="27" width="205" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p3" value="&lt;b&gt;3. Outer Delimiter Trimming&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6B21A8&quot;&gt;Substring { pertama s.d. } akhir&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C084FC;fontColor=#3B0764;fontSize=9;" vertex="1" parent="box-s3">
+          <mxGeometry x="455" y="27" width="205" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="p4" value="&lt;b&gt;4. Balanced-Brackets Slicer&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6B21A8&quot;&gt;_extract_balanced_objects (Darurat)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C084FC;fontColor=#3B0764;fontSize=9;" vertex="1" parent="box-s3">
+          <mxGeometry x="675" y="27" width="210" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ep1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#9333EA;strokeWidth=1.2;" edge="1" parent="box-s3" source="p1" target="p2" />
+        <mxCell id="ep2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#9333EA;strokeWidth=1.2;" edge="1" parent="box-s3" source="p2" target="p3" />
+        <mxCell id="ep3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#9333EA;strokeWidth=1.2;" edge="1" parent="box-s3" source="p3" target="p4" />
+
+        <!-- ==================== 4. STAGING & BANK SOAL ==================== -->
+        <mxCell id="box-s4" value="4. BUFFER DRAF STAGING, KURASI DOSEN &amp;amp; BANK SOAL (HUMAN-IN-THE-LOOP)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=1.5;rounded=1;arcSize=4;fontColor=#78350F;fontStyle=1;fontSize=10;startSize=22;horizontal=1;collapsible=0;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="650" width="900" height="74" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d-stag" value="&lt;b&gt;Draf Staging JSON&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#B45309&quot;&gt;storage/staging/questions/ (status: pending)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#F59E0B;fontColor=#92400E;fontSize=9;" vertex="1" parent="box-s4">
+          <mxGeometry x="15" y="27" width="265" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d-cura" value="&lt;b&gt;Kurasi Dosen UI (Review &amp;amp; Koreksi)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#78350F&quot;&gt;Edit soal, sesuaikan distractor, koreksi kunci esai&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;fontSize=9;" vertex="1" parent="box-s4">
+          <mxGeometry x="295" y="27" width="290" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="d-prod" value="&lt;b&gt;Bank Soal Aktif (PostgreSQL / SQLite)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#15803D&quot;&gt;Tabel questions (status: approved) • Siap Kuis &amp;amp; SM-2&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#22C55E;fontColor=#14532D;fontSize=9;fontStyle=1;" vertex="1" parent="box-s4">
+          <mxGeometry x="600" y="27" width="285" height="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ed1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#D97706;strokeWidth=1.2;" edge="1" parent="box-s4" source="d-stag" target="d-cura" />
+        <mxCell id="ed2" value="Setujui" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16A34A;strokeWidth=1.5;fontColor=#15803D;fontSize=8;fontStyle=1;" edge="1" parent="box-s4" source="d-cura" target="d-prod" />
+
+        <!-- ==================== 5. MATRIKS KOMPARASI 5 TIER ==================== -->
+        <mxCell id="box-s5" value="5. MATRIKS RINGKAS SPESIFIKASI 5-TINGKAT CASCADE" style="swimlane;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#475569;strokeWidth=1.5;rounded=1;arcSize=4;fontColor=#0F172A;fontStyle=1;fontSize=10;startSize=22;horizontal=1;collapsible=0;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="735" width="900" height="195" as="geometry" />
+        </mxCell>
+
+        <!-- TABLE HEADER -->
+        <mxCell id="mh1" value="&lt;b&gt;Tier &amp;amp; Provider&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0F172A;fontColor=#FFFFFF;strokeColor=#334155;fontSize=9;" vertex="1" parent="box-s5">
+          <mxGeometry x="15" y="26" width="145" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="mh2" value="&lt;b&gt;Model / Algoritma&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0F172A;fontColor=#FFFFFF;strokeColor=#334155;fontSize=9;" vertex="1" parent="box-s5">
+          <mxGeometry x="160" y="26" width="185" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="mh3" value="&lt;b&gt;Latensi&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0F172A;fontColor=#FFFFFF;strokeColor=#334155;fontSize=9;" vertex="1" parent="box-s5">
+          <mxGeometry x="345" y="26" width="90" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="mh4" value="&lt;b&gt;Akses Jaringan &amp;amp; Biaya&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0F172A;fontColor=#FFFFFF;strokeColor=#334155;fontSize=9;" vertex="1" parent="box-s5">
+          <mxGeometry x="435" y="26" width="170" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="mh5" value="&lt;b&gt;Peran Strategis dalam Sistem&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0F172A;fontColor=#FFFFFF;strokeColor=#334155;fontSize=9;" vertex="1" parent="box-s5">
+          <mxGeometry x="605" y="26" width="280" height="24" as="geometry" />
+        </mxCell>
+
+        <!-- ROW 1: TIER 1 -->
+        <mxCell id="r1a" value="&lt;b&gt;Tier 1:&lt;/b&gt; Google Gemini" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#CBD5E1;fontColor=#1E40AF;fontSize=9;align=left;spacingLeft=6;" vertex="1" parent="box-s5">
+          <mxGeometry x="15" y="50" width="145" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="r1b" value="gemini-2.0-flash / 1.5-flash" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#CBD5E1;fontColor=#1E293B;fontSize=9;" vertex="1" parent="box-s5">
+          <mxGeometry x="160" y="50" width="185" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="r1c" value="~1.2 – 2.0s" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#CBD5E1;fontColor=#15803D;fontSize=9;fontStyle=1;" vertex="1" parent="box-s5">
+          <mxGeometry x="345" y="50" width="90" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="r1d" value="Online Cloud • GEMINI_KEY" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#CBD5E1;fontColor=#475569;fontSize=9;" vertex="1" parent="box-s5">
+          <mxGeometry x="435" y="50" width="170" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="r1e" value="Eksekutor utama: tercepat, pemahaman konteks bahasa Indonesia terbaik" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#CBD5E1;fontColor=#334155;fontSize=8;align=left;spacingLeft=6;" vertex="1" parent="box-s5">
+          <mxGeometry x="605" y="50" width="280" height="26" as="geometry" />
+        </mxCell>
+
+        <!-- ROW 2: TIER 2 -->
+        <mxCell id="r2a" value="&lt;b&gt;Tier 2:&lt;/b&gt; Hugging Face" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#4338CA;fontSize=9;align=left;spacingLeft=6;" vertex="1" parent="box-s5">
+          <mxGeometry x="15" y="76" width="145" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="r2b" value="Qwen/Qwen2.5-7B-Instruct" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#1E293B;fontSize=9;" vertex="1" parent="box-s5">
+          <mxGeometry x="160" y="76" width="185" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="r2c" value="~3.5 – 5.5s" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#B45309;fontSize=9;" vertex="1" parent="box-s5">
+          <mxGeometry x="345" y="76" width="90" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="r2d" value="Online Cloud • HF_TOKEN" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#475569;fontSize=9;" vertex="1" parent="box-s5">
+          <mxGeometry x="435" y="76" width="170" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="r2e" value="Failover 1: Penalaran teknis akurat dari model open-weight Qwen 2.5" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#334155;fontSize=8;align=left;spacingLeft=6;" vertex="1" parent="box-s5">
+          <mxGeometry x="605" y="76" width="280" height="26" as="geometry" />
+        </mxCell>
+
+        <!-- ROW 3: TIER 3 -->
+        <mxCell id="r3a" value="&lt;b&gt;Tier 3:&lt;/b&gt; DeepSeek AI" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECFEFF;strokeColor=#CBD5E1;fontColor=#0E7490;fontSize=9;align=left;spacingLeft=6;" vertex="1" parent="box-s5">
+          <mxGeometry x="15" y="102" width="145" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="r3b" value="deepseek-chat (V3)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECFEFF;strokeColor=#CBD5E1;fontColor=#1E293B;fontSize=9;" vertex="1" parent="box-s5">
+          <mxGeometry x="160" y="102" width="185" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="r3c" value="~2.5 – 4.0s" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECFEFF;strokeColor=#CBD5E1;fontColor=#15803D;fontSize=9;" vertex="1" parent="box-s5">
+          <mxGeometry x="345" y="102" width="90" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="r3d" value="Online Cloud • DEEPSEEK_KEY" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECFEFF;strokeColor=#CBD5E1;fontColor=#475569;fontSize=9;" vertex="1" parent="box-s5">
+          <mxGeometry x="435" y="102" width="170" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="r3e" value="Failover 2: Biaya per token sangat ekonomis, format JSON sangat ketat" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ECFEFF;strokeColor=#CBD5E1;fontColor=#334155;fontSize=8;align=left;spacingLeft=6;" vertex="1" parent="box-s5">
+          <mxGeometry x="605" y="102" width="280" height="26" as="geometry" />
+        </mxCell>
+
+        <!-- ROW 4: TIER 4 -->
+        <mxCell id="r4a" value="&lt;b&gt;Tier 4:&lt;/b&gt; Groq / xAI Grok" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#C2410C;fontSize=9;align=left;spacingLeft=6;" vertex="1" parent="box-s5">
+          <mxGeometry x="15" y="128" width="145" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="r4b" value="llama-3.3-70b-versatile / grok-2" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#1E293B;fontSize=9;" vertex="1" parent="box-s5">
+          <mxGeometry x="160" y="128" width="185" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="r4c" value="~0.8 – 1.8s" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#15803D;fontSize=9;fontStyle=1;" vertex="1" parent="box-s5">
+          <mxGeometry x="345" y="128" width="90" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="r4d" value="Online Cloud • GROQ_KEY" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#475569;fontSize=9;" vertex="1" parent="box-s5">
+          <mxGeometry x="435" y="128" width="170" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="r4e" value="Failover 3: Inferensi hardware LPU ultra-cepat saat cloud lain latency spike" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;fontColor=#334155;fontSize=8;align=left;spacingLeft=6;" vertex="1" parent="box-s5">
+          <mxGeometry x="605" y="128" width="280" height="26" as="geometry" />
+        </mxCell>
+
+        <!-- ROW 5: TIER 5 -->
+        <mxCell id="r5a" value="&lt;b&gt;Tier 5:&lt;/b&gt; Local KeyBERT" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#CBD5E1;fontColor=#15803D;fontSize=9;align=left;spacingLeft=6;" vertex="1" parent="box-s5">
+          <mxGeometry x="15" y="154" width="145" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="r5b" value="KeyBERT + MiniLM-L12-v2 + Cloze" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#CBD5E1;fontColor=#1E293B;fontSize=9;" vertex="1" parent="box-s5">
+          <mxGeometry x="160" y="154" width="185" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="r5c" value="~0.5 – 1.0s" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#CBD5E1;fontColor=#15803D;fontSize=9;fontStyle=1;" vertex="1" parent="box-s5">
+          <mxGeometry x="345" y="154" width="90" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="r5d" value="&lt;b style=&quot;color: #15803D;&quot;&gt;100% OFFLINE / LOKAL&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#CBD5E1;fontColor=#1E293B;fontSize=8;" vertex="1" parent="box-s5">
+          <mxGeometry x="435" y="154" width="170" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="r5e" value="&lt;b style=&quot;color: #15803D;&quot;&gt;Safety Net Pamungkas:&lt;/b&gt; Nol internet, nol biaya, jaminan ketersediaan 99.9%" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#CBD5E1;fontColor=#14532D;fontSize=8;align=left;spacingLeft=6;" vertex="1" parent="box-s5">
+          <mxGeometry x="605" y="154" width="280" height="28" as="geometry" />
+        </mxCell>
+
+        <!-- CONNECTING FLOW EDGES -->
+        <mxCell id="edge-s1-s2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#2563EB;strokeWidth=1.5;" edge="1" parent="1" source="s1-prompt" target="t1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="820" y="154" />
+              <mxPoint x="307" y="154" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="edge-s2-s3" value="Output Respon Berhasil" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#16A34A;strokeWidth=2;fontColor=#15803D;fontSize=9;fontStyle=1;" edge="1" parent="1" source="t5" target="p1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="307" y="560" />
+              <mxPoint x="157" y="560" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="edge-s3-s4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#9333EA;strokeWidth=1.5;" edge="1" parent="1" source="p4" target="d-stag">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="820" y="644" />
+              <mxPoint x="187" y="644" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — CogniRetain System</title>
+  <link rel="icon" type="image/png" href="/static/img/logoApp.png">
+  <link rel="shortcut icon" type="image/png" href="/static/img/logoApp.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap" rel="stylesheet">
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: #ffffff;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ====================================================
+       LAYOUT: Full-screen 2-column split
+       ==================================================== */
+    .auth-wrapper {
+      display: flex;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: #ffffff;
+      animation: wrapperIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes wrapperIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    /* ====================================================
+       LEFT: Brand Showcase Panel
+       ==================================================== */
+    .brand-panel {
+      flex: 6;
+      position: relative;
+      background: linear-gradient(155deg, #4f46e5 0%, #6366f1 35%, #4338ca 70%, #3730a3 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 56px 52px;
+      overflow: hidden;
+      color: #fff;
+    }
+
+    /* Animated floating orbs */
+    .brand-orb {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .brand-orb--1 {
+      width: 340px;
+      height: 340px;
+      bottom: -80px;
+      right: -80px;
+      background: radial-gradient(circle at 30% 30%, rgba(129, 140, 248, 0.45), rgba(67, 56, 202, 0.15));
+      animation: orbFloat1 8s ease-in-out infinite;
+    }
+
+    .brand-orb--2 {
+      width: 180px;
+      height: 180px;
+      top: -40px;
+      right: 25%;
+      background: radial-gradient(circle at 50% 50%, rgba(165, 180, 252, 0.3), transparent);
+      animation: orbFloat2 10s ease-in-out infinite;
+    }
+
+    .brand-orb--3 {
+      width: 100px;
+      height: 100px;
+      bottom: 20%;
+      left: 10%;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.3), transparent);
+      animation: orbFloat3 7s ease-in-out infinite;
+    }
+
+    .brand-orb--4 {
+      width: 24px;
+      height: 24px;
+      top: 32%;
+      right: 18%;
+      background: rgba(165, 180, 252, 0.5);
+      animation: orbFloat4 5s ease-in-out infinite;
+    }
+
+    .brand-orb--5 {
+      width: 14px;
+      height: 14px;
+      bottom: 35%;
+      left: 25%;
+      background: rgba(56, 189, 248, 0.6);
+      animation: orbFloat4 6s ease-in-out infinite reverse;
+    }
+
+    @keyframes orbFloat1 {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50%      { transform: translate(-20px, -30px) scale(1.05); }
+    }
+
+    @keyframes orbFloat2 {
+      0%, 100% { transform: translate(0, 0); }
+      50%      { transform: translate(15px, 20px); }
+    }
+
+    @keyframes orbFloat3 {
+      0%, 100% { transform: translate(0, 0); }
+      50%      { transform: translate(10px, -15px); }
+    }
+
+    @keyframes orbFloat4 {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(-12px); }
+    }
+
+    /* Decorative dot grid */
+    .brand-dots {
+      position: absolute;
+      width: 80px;
+      height: 80px;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1.2px, transparent 1.2px);
+      background-size: 12px 12px;
+      pointer-events: none;
+    }
+
+    .brand-dots--top { top: 40px; left: 40px; }
+    .brand-dots--bottom { bottom: 60px; right: 40px; }
+
+    /* Content */
+    .brand-content {
+      position: relative;
+      z-index: 2;
+      max-width: 440px;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 16px;
+      border-radius: 100px;
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+      animation: slideUp 0.6s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .brand-badge i { font-size: 10px; }
+
+    .brand-title {
+      font-size: 2.75rem;
+      font-weight: 900;
+      line-height: 1.12;
+      letter-spacing: -1px;
+      margin-bottom: 18px;
+      text-shadow: 0 2px 20px rgba(0, 0, 0, 0.15);
+      animation: slideUp 0.6s 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .brand-desc {
+      font-size: 0.95rem;
+      line-height: 1.7;
+      color: rgba(255, 255, 255, 0.82);
+      max-width: 380px;
+      animation: slideUp 0.6s 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Footer feature tags */
+    .brand-features {
+      position: absolute;
+      bottom: 48px;
+      left: 52px;
+      right: 52px;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      animation: slideUp 0.6s 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .brand-feature {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .brand-feature i {
+      font-size: 13px;
+      color: rgba(165, 180, 252, 0.9);
+    }
+
+    /* ====================================================
+       RIGHT: Clean Minimal Form Panel (Flaticon-style)
+       ==================================================== */
+    .form-panel {
+      flex: 4;
+      min-width: 300px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 36px;
+      position: relative;
+      overflow-y: auto;
+    }
+
+    .form-container {
+      width: 100%;
+      max-width: 380px;
+      animation: formIn 0.5s 0.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes formIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Logo */
+    .form-logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 0 auto 32px auto;
+    }
+
+    .form-logo img {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+    }
+
+    .form-logo-text {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #4f46e5, #6366f1, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Header */
+    .form-header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .form-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #6d737b;
+      letter-spacing: -0.3px;
+    }
+
+    .form-subtitle {
+      display: none;
+    }
+
+    /* ====================================================
+       ALERTS
+       ==================================================== */
+    .alert {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      font-size: 0.84rem;
+      animation: alertIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes alertIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .alert-icon {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      margin-top: 1px;
+    }
+
+    .alert-body { flex: 1; }
+
+    .alert-title {
+      font-weight: 700;
+      font-size: 0.84rem;
+      margin-bottom: 2px;
+    }
+
+    .alert-desc {
+      font-size: 0.8rem;
+      line-height: 1.5;
+      opacity: 0.92;
+    }
+
+    .alert--danger {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+    }
+
+    .alert--warning {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+    }
+
+    .alert--info {
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      color: #3730a3;
+    }
+
+    /* ====================================================
+       FORM INPUTS (Flaticon-style: clean, spacious)
+       ==================================================== */
+    .field {
+      margin-bottom: 24px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 8px;
+      letter-spacing: 0.01em;
+    }
+
+    .field-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .field-icon {
+      display: none;
+    }
+
+    .field-input {
+      width: 100%;
+      height: 52px;
+      padding: 0 16px;
+      background: #ffffff;
+      border: 1px solid #d5d7db;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 600;
+      color: #1e293b;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .field-input::placeholder {
+      color: #a0a4ab;
+      font-weight: 400;
+    }
+
+    .field-input:hover {
+      border-color: #b0b3b8;
+      background: #ffffff;
+    }
+
+    .field-input:focus {
+      background: #ffffff;
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+
+    /* Keep autofill input background white */
+    .field-input:-webkit-autofill,
+    .field-input:-webkit-autofill:hover,
+    .field-input:-webkit-autofill:focus,
+    .field-input:-webkit-autofill:active {
+      -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+      -webkit-text-fill-color: #1e293b !important;
+      box-shadow: 0 0 0 1000px #ffffff inset !important;
+      caret-color: #1e293b;
+      transition: background-color 5000s ease-in-out 0s;
+    }
+
+    .field-toggle-pw {
+      position: absolute;
+      right: 12px;
+      background: none;
+      border: none;
+      color: #9ca3af;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      padding: 6px;
+      border-radius: 8px;
+      transition: all 0.15s;
+    }
+
+    .field-toggle-pw:hover {
+      color: #4f46e5;
+    }
+
+    .field-toggle-pw i { font-size: 15px; }
+
+    /* ====================================================
+       OPTIONS ROW
+       ==================================================== */
+    .options-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      font-size: 0.84rem;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #475569;
+      cursor: pointer;
+      font-weight: 600;
+      user-select: none;
+      transition: color 0.15s;
+    }
+
+    .checkbox-label:hover { color: #334155; }
+
+    .checkbox-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #4f46e5;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    .reset-link {
+      color: #6366f1;
+      text-decoration: none;
+      font-weight: 700;
+      transition: color 0.15s;
+    }
+
+    .reset-link:hover {
+      color: #4338ca;
+      text-decoration: underline;
+    }
+
+    /* ====================================================
+       SUBMIT BUTTON (clean, solid)
+       ==================================================== */
+    .submit-btn {
+      width: 100%;
+      height: 52px;
+      margin-top: 16px;
+      background: #4f46e5;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-family: 'Nunito', sans-serif;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .submit-btn:hover {
+      background: #4338ca;
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.4);
+    }
+
+    .submit-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 4px rgba(79, 70, 229, 0.3);
+    }
+
+    /* ====================================================
+       FOOTER TEXT
+       ==================================================== */
+    .form-footer {
+      text-align: center;
+      margin-top: 32px;
+      font-size: 0.8rem;
+      color: #9ca3af;
+    }
+
+    .form-footer span { font-weight: 600; color: #6b7280; }
+
+    /* ====================================================
+       RESPONSIVE — Modern Mobile Top-Banner & Card Layout
+       ==================================================== */
+    @media (max-width: 900px) {
+      body {
+        overflow-y: auto !important;
+        height: auto !important;
+        min-height: 100vh !important;
+        min-height: 100dvh !important;
+      }
+
+      .auth-wrapper {
+        flex-direction: column !important;
+        height: auto !important;
+        min-height: 100vh !important;
+        min-height: 100dvh !important;
+        background: #f8fafc;
+      }
+
+      /* Brand Showcase Panel at the Top */
+      .brand-panel {
+        display: flex !important;
+        flex: none !important;
+        width: 100% !important;
+        padding: 38px 24px 34px 24px !important;
+        text-align: center !important;
+        align-items: center !important;
+        justify-content: center !important;
+        min-height: auto !important;
+      }
+
+      .brand-content {
+        max-width: 100% !important;
+        margin: 0 auto !important;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .brand-badge {
+        margin-bottom: 12px !important;
+        font-size: 0.72rem !important;
+        padding: 5px 14px !important;
+      }
+
+      .brand-title {
+        font-size: 1.55rem !important;
+        line-height: 1.25 !important;
+        margin-bottom: 8px !important;
+        letter-spacing: -0.5px !important;
+        text-align: center !important;
+      }
+
+      .brand-desc {
+        font-size: 0.84rem !important;
+        line-height: 1.5 !important;
+        color: rgba(255, 255, 255, 0.88) !important;
+        max-width: 340px !important;
+        text-align: center !important;
+        margin: 0 auto !important;
+      }
+
+      .brand-features {
+        position: static !important;
+        display: flex !important;
+        justify-content: center !important;
+        gap: 16px !important;
+        flex-wrap: wrap !important;
+        padding-top: 14px !important;
+        margin-top: 14px !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.18) !important;
+        width: 100% !important;
+      }
+
+      .brand-feature {
+        font-size: 0.74rem !important;
+        gap: 6px !important;
+      }
+
+      /* Clean Form Panel underneath with overlapping rounded card */
+      .form-panel {
+        flex: 1 !important;
+        min-width: 100% !important;
+        background: #ffffff !important;
+        border-radius: 24px 24px 0 0 !important;
+        margin-top: -16px !important;
+        z-index: 10 !important;
+        box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08) !important;
+        padding: 32px 24px 40px 24px !important;
+        align-items: flex-start !important;
+        justify-content: center !important;
+        overflow-y: visible !important;
+      }
+
+      .form-container {
+        max-width: 400px !important;
+        width: 100% !important;
+        margin: 0 auto !important;
+      }
+
+      /* Hide redundant logo inside form panel since banner is on top */
+      .form-logo {
+        display: none !important;
+      }
+
+      .form-header {
+        margin-bottom: 24px !important;
+        text-align: center !important;
+      }
+
+      .form-title {
+        font-size: 1.5rem !important;
+        font-weight: 800 !important;
+        color: #1e293b !important;
+      }
+
+      .field {
+        margin-bottom: 20px !important;
+      }
+
+      .field-input {
+        height: 50px !important;
+        font-size: 0.92rem !important;
+      }
+
+      .submit-btn {
+        height: 50px !important;
+        font-size: 0.95rem !important;
+        margin-top: 12px !important;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .brand-panel {
+        padding: 30px 18px 28px 18px !important;
+      }
+
+      .brand-title {
+        font-size: 1.38rem !important;
+      }
+
+      .brand-desc {
+        font-size: 0.8rem !important;
+      }
+
+      .brand-features {
+        gap: 10px !important;
+        margin-top: 10px !important;
+        padding-top: 10px !important;
+      }
+
+      .brand-feature {
+        font-size: 0.7rem !important;
+      }
+
+      .form-panel {
+        padding: 26px 18px 36px 18px !important;
+        border-radius: 20px 20px 0 0 !important;
+      }
+
+      .form-title {
+        font-size: 1.35rem !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="auth-wrapper">
+
+    <!-- ======== LEFT: Brand Panel ======== -->
+    <div class="brand-panel">
+      <!-- Animated Orbs -->
+      <div class="brand-orb brand-orb--1"></div>
+      <div class="brand-orb brand-orb--2"></div>
+      <div class="brand-orb brand-orb--3"></div>
+      <div class="brand-orb brand-orb--4"></div>
+      <div class="brand-orb brand-orb--5"></div>
+
+      <!-- Dot Grids -->
+      <div class="brand-dots brand-dots--top"></div>
+      <div class="brand-dots brand-dots--bottom"></div>
+
+      <!-- Content -->
+      <div class="brand-content">
+        <div class="brand-badge">
+          <i class="fa-solid fa-sparkles"></i>
+          CogniRetain
+        </div>
+        <h1 class="brand-title">Ingat lebih lama<br>Pahami lebih dalam</h1>
+        <p class="brand-desc">
+          Sistem Pembelajaran Adaptif Berbasis NLP & Cognitive Science untuk Retensi Memori Jangka Panjang.
+        </p>
+      </div>
+
+      <!-- Footer Features -->
+      <div class="brand-features">
+        <div class="brand-feature">
+          <i class="fa-solid fa-brain"></i>
+          Retrieval Practice
+        </div>
+        <div class="brand-feature">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          Spaced Repetition
+        </div>
+        <div class="brand-feature">
+          <i class="fa-solid fa-chart-line"></i>
+          Progress Tracking
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== RIGHT: Form Panel ======== -->
+    <div class="form-panel">
+      <div class="form-container">
+
+        <!-- Logo -->
+        <div class="form-logo">
+          <img src="/static/img/logoApp.png" alt="CogniRetain">
+          <span class="form-logo-text">CogniRetain</span>
+        </div>
+
+        <!-- Header -->
+        <div class="form-header">
+          <h2 class="form-title">Masuk</h2>
+        </div>
+
+        <!-- Alerts -->
+        {% if error %}
+          <div class="alert alert--danger" role="alert">
+            <div class="alert-icon">
+              <i class="fa-solid fa-circle-exclamation" style="font-size: 17px;"></i>
+            </div>
+            <div class="alert-body">
+              <div class="alert-title">Gagal Masuk</div>
+              <div class="alert-desc">{{ error }}</div>
+            </div>
+          </div>
+        {% endif %}
+
+        {% if warning or reason == 'session_expired' %}
+          <div class="alert alert--warning" role="alert">
+            <div class="alert-icon">
+              <i class="fa-solid fa-triangle-exclamation" style="font-size: 17px;"></i>
+            </div>
+            <div class="alert-body">
+              <div class="alert-title">Sesi Anda Telah Berakhir</div>
+              <div class="alert-desc">{{ warning or 'Sesi login Anda telah habis demi keamanan. Silakan masuk kembali untuk melanjutkan.' }}</div>
+            </div>
+          </div>
+        {% endif %}
+
+        {% if info or reason == 'login_required' %}
+          <div class="alert alert--info" role="alert">
+            <div class="alert-icon">
+              <i class="fa-solid fa-lock" style="font-size: 17px;"></i>
+            </div>
+            <div class="alert-body">
+              <div class="alert-title">Login Terlebih Dahulu</div>
+              <div class="alert-desc">{{ info or 'Silakan login terlebih dahulu untuk mengakses halaman tersebut.' }}</div>
+            </div>
+          </div>
+        {% endif %}
+
+        {% if reason == 'access_denied' and not warning %}
+          <div class="alert alert--warning" role="alert">
+            <div class="alert-icon">
+              <i class="fa-solid fa-shield-halved" style="font-size: 17px;"></i>
+            </div>
+            <div class="alert-body">
+              <div class="alert-title">Akses Terbatas</div>
+              <div class="alert-desc">Akun Anda tidak memiliki izin untuk halaman tersebut. Silakan masuk dengan akun yang sesuai.</div>
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- Login Form -->
+        <form action="/auth/login" method="POST">
+          <input type="hidden" name="next" value="{{ next or '' }}">
+
+          <!-- Username -->
+          <div class="field">
+            <label class="field-label">Username</label>
+            <div class="field-input-wrap">
+              <input type="text" name="username" class="field-input" placeholder="Masukkan username atau email" minlength="1" maxlength="100" required autofocus>
+              <span class="field-icon">
+                <i class="fa-solid fa-user"></i>
+              </span>
+            </div>
+          </div>
+
+          <!-- Password -->
+          <div class="field">
+            <label class="field-label">Password</label>
+            <div class="field-input-wrap">
+              <input type="password" id="loginPassword" name="password" class="field-input" placeholder="••••••••" minlength="8" maxlength="255" style="padding-right: 48px;" required>
+              <span class="field-icon">
+                <i class="fa-solid fa-lock"></i>
+              </span>
+              <button type="button" onclick="togglePasswordVisibility()" class="field-toggle-pw" title="Tampilkan / Sembunyikan Password">
+                <i id="eyeIcon" class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Submit -->
+          <button type="submit" class="submit-btn">
+            <span>Masuk</span>
+          </button>
+        </form>
+
+        <!-- Footer -->
+        <div class="form-footer">
+          <span>CogniRetain</span> — Adaptive Learning System
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Toggle Password Visibility -->
+  <script>
+    function togglePasswordVisibility() {
+      const pwdInput = document.getElementById('loginPassword');
+      const eyeIcon = document.getElementById('eyeIcon');
+      if (!pwdInput || !eyeIcon) return;
+
+      if (pwdInput.type === 'password') {
+        pwdInput.type = 'text';
+        eyeIcon.className = 'fa-solid fa-eye-slash';
+      } else {
+        pwdInput.type = 'password';
+        eyeIcon.className = 'fa-solid fa-eye';
+      }
+    }
+  </script>
+
+  <!-- Sync URL Params -->
+  <script>
+    (function() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const nextVal = urlParams.get('next');
+      const nextInput = document.querySelector('input[name="next"]');
+      if (nextVal && nextInput && !nextInput.value) {
+        nextInput.value = nextVal;
+      }
+    })();
+  </script>
+
+</body>
+</html>

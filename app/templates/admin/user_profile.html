@@ -1,0 +1,411 @@
+{% extends "base.html" %}
+{% block title %}Profil User: {{ target_user.full_name }} — CogniRetain{% endblock %}
+
+{% block extra_head %}
+<style>
+.content-body {
+  padding: 16px 18px 48px 18px !important;
+}
+
+.profile-flat-master {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding-bottom: 48px;
+}
+
+@media (max-width: 991px) {
+  .content-body {
+    padding-bottom: 120px !important;
+  }
+  .profile-flat-master {
+    padding-bottom: 110px !important;
+  }
+}
+
+.btn-edit-profile-yellow {
+  background: #f59e0b !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: var(--radius-md) !important;
+  padding: 8px 18px !important;
+  font-size: 0.85rem !important;
+  font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  cursor: pointer !important;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease !important;
+  box-shadow: 0 2px 5px rgba(245, 158, 11, 0.28) !important;
+  user-select: none !important;
+  text-decoration: none !important;
+  outline: none !important;
+}
+
+.btn-edit-profile-yellow:hover {
+  background: #d97706 !important;
+  color: #ffffff !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 10px rgba(217, 119, 6, 0.35) !important;
+}
+
+.btn-edit-profile-yellow:active {
+  background: #b45309 !important;
+  color: #ffffff !important;
+  transform: scale(0.96) translateY(2px) !important;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25) !important;
+}
+
+/* Attempt History Cards */
+.attempt-history-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 640px) {
+  .attempt-history-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.attempt-history-card {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: all 0.2s ease;
+  position: relative;
+  box-shadow: none !important;
+}
+
+.attempt-history-card:hover {
+  border-color: var(--accent-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.08) !important;
+}
+
+.attempt-history-card.passed {
+  border-left: 4px solid #10b981;
+}
+
+.attempt-history-card.failed {
+  border-left: 4px solid #ef4444;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-flat-master">
+
+  <div>
+    {% if request.query_params.get('back_url') %}
+    <a href="{{ request.query_params.get('back_url') }}" class="btn btn-outline"
+      style="font-size: 0.85rem; padding: 6px 14px; display: inline-flex; align-items: center; gap: 6px;">
+      <i class="fa-solid fa-arrow-left"></i> Kembali ke Detail Kelas
+    </a>
+    {% elif current_user.role == 'mahasiswa' %}
+    <a href="/student/dashboard" class="btn btn-outline"
+      style="font-size: 0.85rem; padding: 6px 14px; display: inline-flex; align-items: center; gap: 6px;">
+      <i class="fa-solid fa-arrow-left"></i> Kembali ke Dashboard Mahasiswa
+    </a>
+    {% elif current_user.role == 'dosen' %}
+    <a href="/lecturer/dashboard" class="btn btn-outline"
+      style="font-size: 0.85rem; padding: 6px 14px; display: inline-flex; align-items: center; gap: 6px;">
+      <i class="fa-solid fa-arrow-left"></i> Kembali ke Dashboard Dosen
+    </a>
+    {% else %}
+    <a href="/admin/users?tab={{ target_user.role }}" class="btn btn-outline"
+      style="font-size: 0.85rem; padding: 6px 14px; display: inline-flex; align-items: center; gap: 6px;">
+      <i class="fa-solid fa-arrow-left"></i> Kembali ke Manajemen User
+    </a>
+    {% endif %}
+  </div>
+
+  <!-- User Overview Banner Card (Refined Layout) -->
+  <div class="flat-card"
+    style="padding: 26px 28px; border-radius: var(--radius-lg); background: #ffffff; border: 1px solid var(--border-color); box-shadow: none; max-width: 580px;">
+    
+    <!-- Baris 1: Foto Profil di Kiri Atas & Label Peran di Kanan Atas -->
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px;">
+      <!-- Kiri Atas: Foto Profil / Avatar -->
+      <div>
+        {% if target_user.avatar_url %}
+        <img src="{{ target_user.avatar_url }}" alt="{{ target_user.full_name }}"
+          style="width: 68px; height: 68px; border-radius: 50%; object-fit: cover; border: 2px solid {% if target_user.role == 'dosen' %}var(--accent-primary){% else %}#10b981{% endif %}; box-shadow: none;">
+        {% else %}
+        <div
+          style="width: 64px; height: 64px; border-radius: 50%; background: {% if target_user.role == 'dosen' %}linear-gradient(135deg, #4f46e5, #6366f1){% elif target_user.role == 'admin' %}linear-gradient(135deg, #3730a3, #4f46e5){% else %}linear-gradient(135deg, #10b981, #059669){% endif %}; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; font-size: 1.75rem; box-shadow: none;">
+          {{ target_user.full_name[:1].upper() }}
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Kanan Atas: Label Peran (Badge) -->
+      <div style="padding-top: 4px;">
+        {% if target_user.role == 'dosen' %}
+          <span class="badge badge-primary" style="font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em; padding: 6px 14px; border-radius: 9999px;">
+            <i class="fa-solid fa-user-tie" style="font-size: 11px; margin-right: 4px;"></i> DOSEN PENGAMPU
+          </span>
+        {% elif target_user.role == 'admin' %}
+          <span class="badge badge-warning" style="font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em; padding: 6px 14px; border-radius: 9999px;">
+            <i class="fa-solid fa-shield-halved" style="font-size: 11px; margin-right: 4px;"></i> ADMINISTRATOR
+          </span>
+        {% else %}
+          <span class="badge badge-success" style="font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em; padding: 6px 14px; border-radius: 9999px;">
+            <i class="fa-solid fa-graduation-cap" style="font-size: 11px; margin-right: 4px;"></i> MAHASISWA
+          </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Baris 2: Nama Lengkap -->
+    <h1 style="font-size: 1.55rem; font-weight: 800; color: var(--text-primary); margin: 0 0 10px 0; line-height: 1.25;">
+      {{ target_user.full_name }}
+    </h1>
+
+    <!-- Baris 3: NIM / NIDN -->
+    <div style="font-size: 0.92rem; color: var(--text-muted); margin-bottom: 6px;">
+      <strong>{{ 'NIDN' if target_user.role == 'dosen' else ('NIM' if target_user.role == 'mahasiswa' else 'NIM / NIDN') }}:</strong>
+      <span style="font-family: monospace; font-weight: 700; color: var(--text-primary); margin-left: 4px;">{{ target_user.id }}</span>
+    </div>
+
+    <!-- Baris 4: Username -->
+    <div style="font-size: 0.92rem; color: var(--text-muted); margin-bottom: 8px;">
+      <strong>Username:</strong>
+      <span style="font-weight: 600; color: var(--text-primary); margin-left: 4px;">{{ target_user.username }}</span>
+    </div>
+
+    <!-- Metadata Tambahan Mahasiswa (Tahun Masuk & Semester) -->
+    {% if target_user.role == 'mahasiswa' %}
+    <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color); font-size: 0.88rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 5px;">
+      <div><strong>Tahun Masuk:</strong> <span style="color: var(--text-primary); font-weight: 600;">{{ target_user.tahun_masuk or '-' }}</span></div>
+      <div><strong>Semester saat ini:</strong> <span style="color: var(--text-primary); font-weight: 600;">Semester {{ target_user.semester_aktif or 1 }}</span></div>
+    </div>
+    {% endif %}
+
+    <!-- Tombol Aksi Edit Profil -->
+    {% if current_user.role == 'admin' or current_user.id == target_user.id %}
+    <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-color);">
+      <button type="button" onclick="openModal('editUserProfileModal')" class="btn-edit-profile-yellow"
+        style="background: #f59e0b !important; color: #ffffff !important; border: none !important; padding: 9px 18px !important; font-size: 0.88rem !important; font-weight: 700 !important; display: inline-flex !important; align-items: center !important; gap: 8px !important; border-radius: var(--radius-md) !important; cursor: pointer !important; box-shadow: 0 2px 4px rgba(245, 158, 11, 0.3) !important;">
+        <i class="fa-solid fa-pen-to-square" style="font-size: 14px; color: #ffffff !important;"></i> Edit Profil & Password
+      </button>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Modal Edit User Profile & Password -->
+  <div id="editUserProfileModal" class="modal-backdrop" style="display: none;">
+    <div class="modal-content" style="max-width: 540px; background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);">
+      <h3 style="margin-bottom: 16px;">Edit Profil & Kata Sandi Pengguna</h3>
+      <form action="/admin/users/{{ target_user.id }}/update" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="back_url" value="{{ request.query_params.get('back_url', '') }}">
+        <div class="form-group">
+          <label>Foto Profil (Avatar)</label>
+          <input type="file" name="avatar_file" accept=".jpg, .jpeg, .png, .webp" class="form-control" style="padding: 6px;">
+          <small style="color: var(--text-muted); font-size: 0.76rem;">Unggah berkas foto (JPG/PNG/WEBP, maksimal 5 MB) untuk mengganti foto profil pengguna.</small>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label>Nama Lengkap</label>
+            <input type="text" name="full_name" class="form-control" value="{{ target_user.full_name }}" required>
+          </div>
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" name="username" class="form-control" value="{{ target_user.username }}" required>
+          </div>
+        </div>
+
+        {% if target_user.role == 'mahasiswa' %}
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label>Tahun Masuk</label>
+            <input type="text" name="tahun_masuk" class="form-control" value="{{ target_user.tahun_masuk or '' }}"
+              placeholder="mis. 2024">
+          </div>
+          <div class="form-group">
+            <label>Semester Aktif saat ini</label>
+            <input type="number" name="semester_aktif" class="form-control"
+              value="{{ target_user.semester_aktif or 1 }}" min="1" max="14">
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="form-group" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color);">
+          <label>Kata Sandi Baru (Password)</label>
+          <div style="position: relative; width: 100%; display: flex; align-items: center;">
+            <input type="password" id="profileNewPassword" name="new_password" class="form-control"
+              placeholder="Kosongkan jika tidak ingin mengubah password" style="width: 100%; padding-right: 44px; box-sizing: border-box;">
+            <button type="button" onclick="togglePasswordInput('profileNewPassword', this)" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 5; background: transparent; border: none; cursor: pointer; color: var(--text-muted); padding: 4px; display: flex; align-items: center; justify-content: center; outline: none;" title="Tampilkan / Sembunyikan Password">
+              <i class="fa-solid fa-eye" style="font-size: 14px;"></i>
+            </button>
+          </div>
+          <small style="color: var(--text-muted); font-size: 0.76rem;">Masukkan kata sandi baru jika ingin me-reset/mengubah password pengguna.</small>
+        </div>
+
+        <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+          <button type="button" onclick="closeModal('editUserProfileModal')" class="btn btn-outline">Batal</button>
+          <button type="submit" class="btn btn-primary" style="box-shadow: none;">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if target_user.role == 'dosen' %}
+  <!-- DOSEN COURSES TAUGHT -->
+  <div>
+    <h3
+      style="font-size: 1.15rem; font-weight: 800; color: var(--text-primary); margin: 0 0 16px 0; display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-book-open" style="color: var(--accent-primary);"></i> Mata Kuliah yang Diampu
+    </h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+      {% for p in assigned_courses %}
+      <div class="flat-card" style="padding: 20px 24px; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: #ffffff; box-shadow: none;">
+        <div style="font-size: 0.76rem; font-weight: 700; color: var(--accent-primary); text-transform: uppercase;">{{
+          p.mata_kuliah.kode_mk }}</div>
+        <div style="font-size: 1.05rem; font-weight: 800; color: var(--text-primary); margin: 4px 0 6px 0;">{{
+          p.mata_kuliah.name }}</div>
+        <div style="font-size: 0.82rem; color: var(--text-muted);">
+          Kelas: <strong>{{ p.kelas.name }}</strong> • TA: {{ p.tahun_ajaran }} ({{ p.semester_aktif }})
+        </div>
+      </div>
+      {% else %}
+      <div class="flat-card" style="padding: 24px; color: var(--text-muted); background: #ffffff; box-shadow: none;">Belum ada penugasan mata kuliah untuk Dosen ini.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% else %}
+  <!-- MAHASISWA ENROLLED CLASSES -->
+  <div>
+    <h3
+      style="font-size: 1.15rem; font-weight: 800; color: var(--text-primary); margin: 0 0 16px 0; display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-school" style="color: var(--accent-primary);"></i> Keanggotaan Kelas
+    </h3>
+    <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+      {% for m in class_memberships %}
+      <span class="badge badge-info" style="font-size: 0.85rem; padding: 6px 14px;">
+        {{ m.kelas.name }} (Angkatan {{ m.kelas.angkatan }}) — TA {{ m.tahun_ajaran }}
+      </span>
+      {% else %}
+      <span style="font-size: 0.88rem; color: var(--text-muted);">Belum terdaftar di kelas manapun.</span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- MAHASISWA RETENTION PERFORMANCE CHART & STATS -->
+  <div class="flat-card"
+    style="padding: 24px; border-radius: var(--radius-lg); border: 1px solid var(--border-color); background: #ffffff; box-shadow: none;">
+    <h3
+      style="font-size: 1.15rem; font-weight: 800; color: var(--text-primary); margin: 0 0 16px 0; display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-brain" style="color: #10b981;"></i> Performa Retensi Memori (Spaced Repetition SM-2)
+    </h3>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px;">
+      <div
+        style="background: #ffffff; padding: 18px 20px; border-radius: var(--radius-md); border: 1px solid var(--border-color); box-shadow: none;">
+        <div style="font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Total Segmen Terdaftar</div>
+        <div style="font-size: 1.6rem; font-weight: 900; color: var(--text-primary); margin-top: 2px;">{{ retention_stats|length }}
+          Segmen</div>
+      </div>
+      <div
+        style="background: #ffffff; padding: 18px 20px; border-radius: var(--radius-md); border: 1px solid var(--border-color); box-shadow: none;">
+        <div style="font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Status Lulus (Score ≥ 70)</div>
+        <div style="font-size: 1.6rem; font-weight: 900; color: #10b981; margin-top: 2px;">
+          {% set passed_count = retention_stats | selectattr("is_passed") | list | length %}
+          {{ passed_count }} Segmen
+        </div>
+      </div>
+      <div
+        style="background: #ffffff; padding: 18px 20px; border-radius: var(--radius-md); border: 1px solid var(--border-color); box-shadow: none;">
+        <div style="font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Total Ujian Diselesaikan</div>
+        <div style="font-size: 1.6rem; font-weight: 900; color: var(--accent-primary); margin-top: 2px;">{{ test_history|length }} Sesi
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAHASISWA EXAM HISTORY CARDS -->
+  <div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">
+      <h3 style="display: flex; align-items: center; gap: 8px; font-size: 1.15rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+        <i class="fa-solid fa-clock-rotate-left" style="color: var(--accent-primary);"></i> Riwayat Pengerjaan Ujian & Kuis
+      </h3>
+      {% if test_history %}
+      <span class="badge badge-info" style="font-size: 0.8rem; font-weight: 800; padding: 5px 12px;">
+        {{ test_history|length }} Sesi Selesai
+      </span>
+      {% endif %}
+    </div>
+
+    {% if test_history %}
+    <div class="attempt-history-grid">
+      {% for att in test_history %}
+      <div class="attempt-history-card {% if att.is_passed %}passed{% else %}failed{% endif %}">
+        <div>
+          <!-- Top Header: Course Pill & Time -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
+            <span class="badge badge-info" style="font-size: 0.76rem; font-weight: 800; display: inline-flex; align-items: center; gap: 5px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              <i class="fa-solid fa-graduation-cap" style="font-size: 11px;"></i> {{ att.course_name or 'Mata Kuliah' }}
+            </span>
+            <span style="font-size: 0.74rem; color: var(--text-muted); font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+              <i class="fa-regular fa-clock" style="font-size: 11px;"></i> {{ att.created_at | format_datetime }}
+            </span>
+          </div>
+
+          <!-- Exam Title -->
+          <h4 style="font-size: 1rem; font-weight: 800; color: var(--text-primary); margin: 0 0 8px 0; line-height: 1.35;">
+            {{ att.title }}
+          </h4>
+
+          <!-- Meta info: Level & Correct Answers -->
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
+            <span class="badge badge-outline" style="font-size: 0.72rem; text-transform: uppercase; font-weight: 700;">
+              Level: {{ att.segment_level }}
+            </span>
+            <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
+              <i class="fa-solid fa-circle-check" style="color: var(--accent-success); font-size: 12px;"></i> {{ att.correct_count }}/{{ att.total_questions }} Soal Benar
+            </span>
+          </div>
+        </div>
+
+        <!-- Bottom Row: Status Badge & Action Button -->
+        <div style="border-top: 1px solid rgba(226, 232, 240, 0.7); padding-top: 12px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <div>
+            {% if att.is_passed %}
+              <span class="badge badge-success" style="font-size: 0.78rem; font-weight: 800; padding: 4px 10px; display: inline-flex; align-items: center;">
+                LULUS ({{ att.score_percentage }}%)
+              </span>
+            {% else %}
+              <span class="badge badge-danger" style="font-size: 0.78rem; font-weight: 800; padding: 4px 10px; display: inline-flex; align-items: center;">
+                TIDAK LULUS ({{ att.score_percentage }}%)
+              </span>
+            {% endif %}
+          </div>
+
+          <a href="/student/history/{{ att.id }}" class="btn" style="background: #4f46e5; color: #ffffff !important; font-size: 0.8rem; font-weight: 700; padding: 6px 14px; border-radius: var(--radius-sm); display: inline-flex; align-items: center; gap: 6px; text-decoration: none; border: none; box-shadow: none; transition: background 0.15s ease;" title="Lihat rincian soal & evaluasi">
+            <i class="fa-solid fa-eye" style="font-size: 12px; color: #ffffff !important;"></i> Detail Hasil
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card" style="text-align: center; color: var(--text-muted); padding: 36px; border-radius: var(--radius-lg); background: #ffffff; border: 1px solid var(--border-color);">
+      <i class="fa-solid fa-clock-rotate-left" style="font-size: 32px; margin-bottom: 10px; color: var(--text-muted); opacity: 0.6;"></i>
+      <h4 style="color: var(--text-primary); font-weight: 700; margin-bottom: 4px;">Belum Ada Riwayat Ujian</h4>
+      <p style="font-size: 0.85rem; margin: 0;">Belum ada riwayat pengerjaan ujian yang tercatat untuk pengguna ini.</p>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

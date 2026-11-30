@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Kuis Pengulangan (Daily Review) — Student CogniRetain{% endblock %}
+
+{% block extra_head %}
+<style>
+.content-body {
+  padding: 16px 18px 28px 18px !important;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="flat-master-container">
+
+  <!-- Header Title -->
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+      <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+        <i class="fa-solid fa-bolt" style="color: var(--accent-primary); vertical-align: middle; margin-right: 8px;"></i>
+        Kuis Pengulangan (Daily Review)
+      </h1>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs: Tab Kuis Saat Ini vs Tab Riwayat Daily Review -->
+  <div class="tab-nav-wrapper">
+    <div class="tab-nav-group">
+      <a href="/student/daily-review?tab=saat_ini" 
+         class="tab-nav-item {% if active_tab == 'saat_ini' %}active{% endif %}">
+        <i class="fa-solid fa-clock"></i> <span>Kuis Saat Ini ({{ due_schedules|length }})</span>
+      </a>
+      <a href="/student/daily-review?tab=riwayat" 
+         class="tab-nav-item {% if active_tab == 'riwayat' %}active{% endif %}">
+        <i class="fa-solid fa-clock-rotate-left"></i> <span>Riwayat Review</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- TAB KUIS SAAT INI CONTENT -->
+  {% if active_tab == 'saat_ini' %}
+  <!-- DUE SCHEDULES ALERT -->
+  {% if due_schedules %}
+  <div>
+    <h3 style="font-size: 1.1rem; font-weight: 800; color: #ef4444; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-circle-exclamation" style="font-size: 18px;"></i> Kuis Jatuh Tempo (Wajib Direview Sekarang)
+    </h3>
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      {% for sch in due_schedules %}
+      <div class="flat-card" style="padding: 18px 24px; border-radius: var(--radius-md); border: 1px solid rgba(239, 68, 68, 0.35); border-left: 4px solid #ef4444; background: #ffffff; display: flex; justify-content: space-between; align-items: center; box-shadow: none; flex-wrap: wrap; gap: 14px;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+            <span class="badge badge-danger" style="font-size: 0.72rem;">JATUH TEMPO</span>
+            <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">{{ sch.course_name }}</span>
+          </div>
+          <div style="font-size: 1.1rem; font-weight: 800; color: var(--text-primary); margin: 2px 0 0 0;">
+            {{ sch.segment_title or ('Kuis Pengulangan ' ~ sch.segment_level|upper ~ ' #' ~ sch.segment_ref_id) }}
+          </div>
+        </div>
+        <div>
+          <a href="/student/daily-review/materi/{{ sch.segment_level }}/{{ sch.segment_ref_id }}" class="btn btn-danger" style="font-size: 0.88rem; padding: 10px 18px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25); background: linear-gradient(135deg, #ef4444, #dc2626); border: none; color: #ffffff; border-radius: var(--radius-md);">
+            <i class="fa-solid fa-book-open"></i> Mulai Review & Ujian →
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="flat-card" style="padding: 24px; text-align: center; border: 1px solid var(--border-color); background: #ffffff; box-shadow: none;">
+    <div style="color: #10b981; font-size: 1.1rem; font-weight: 800; margin-bottom: 4px;">✓ Tidak Ada Kuis Jatuh Tempo Saat Ini!</div>
+    <div style="font-size: 0.85rem; color: var(--text-muted);">Semua jadwal Spaced Repetition memori Anda dalam kondisi baik.</div>
+  </div>
+  {% endif %}
+
+  <!-- UPCOMING SCHEDULES WITH COUNTDOWN TIMER -->
+  <div>
+    <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--text-primary); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-stopwatch" style="font-size: 18px; color: var(--accent-primary);"></i> Jadwal Pengulangan Mendatang (Countdown Timer)
+    </h3>
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      {% for sch in upcoming_schedules %}
+      <div class="flat-card" style="padding: 14px 20px; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: #ffffff; display: flex; justify-content: space-between; align-items: center; box-shadow: none; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <div style="font-weight: 700; font-size: 0.96rem; color: var(--text-primary);">
+            {{ sch.segment_title or ('Segmen Materi ' ~ sch.segment_level|upper ~ ' #' ~ sch.segment_ref_id) }}
+          </div>
+          <div style="font-size: 0.82rem; color: var(--text-muted);">
+            {{ sch.course_name }} • Jatuh Tempo Pada: {{ sch.next_review | format_datetime }}
+          </div>
+        </div>
+        <div>
+          <span class="badge badge-info" style="font-size: 0.8rem; font-family: monospace;">
+            ⏳ Countdown: {{ sch.next_review | format_date }}
+          </span>
+        </div>
+      </div>
+      {% else %}
+      <div class="flat-card" style="padding: 24px; text-align: center; color: var(--text-muted); background: #ffffff; border: 1px solid var(--border-color);">
+        Belum ada jadwal pengulangan mendatang.
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- TAB RIWAYAT DAILY REVIEW CONTENT (10 per page pagination) -->
+  {% else %}
+  <div style="display: flex; flex-direction: column; gap: 12px;">
+    {% for att in history_attempts %}
+    <div class="flat-card" style="padding: 16px 20px; border-radius: var(--radius-md); border: 1px solid var(--border-color); border-left: 4px solid {% if att.is_passed %}#10b981{% else %}#ef4444{% endif %}; background: #ffffff; display: flex; justify-content: space-between; align-items: center; box-shadow: none; flex-wrap: wrap; gap: 12px;">
+      <div style="flex: 1; min-width: 260px;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
+          {% if att.is_passed %}
+            <span class="badge badge-success" style="font-size: 0.72rem; padding: 3px 8px; font-weight: 700;">✓ LULUS ({{ att.score_percentage }}%)</span>
+          {% else %}
+            <span class="badge badge-danger" style="font-size: 0.72rem; padding: 3px 8px; font-weight: 700;">❌ TIDAK LULUS ({{ att.score_percentage }}%)</span>
+          {% endif %}
+          <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">{{ att.course_name or 'Mata Kuliah' }}</span>
+          <span style="font-size: 0.78rem; color: var(--text-muted);">•</span>
+          <span style="font-size: 0.78rem; color: var(--text-muted);"><i class="fa-regular fa-clock"></i> {{ att.created_at | format_datetime }}</span>
+        </div>
+        <div style="font-size: 1.05rem; font-weight: 800; color: var(--text-primary); margin: 0 0 4px 0;">
+          {{ att.title }}
+        </div>
+        <div style="font-size: 0.82rem; color: var(--text-secondary);">
+          Jawaban Benar: <strong style="color: var(--text-primary);">{{ att.correct_count }}</strong> dari {{ att.total_questions }} Soal
+        </div>
+      </div>
+      <div>
+        <a href="/student/history/{{ att.id }}" class="btn" style="background: #4f46e5; color: #ffffff !important; font-size: 0.84rem; padding: 8px 16px; display: inline-flex; align-items: center; gap: 6px; border-radius: var(--radius-md); font-weight: 700; text-decoration: none; border: none;">
+          <i class="fa-solid fa-eye" style="font-size: 13px; color: #ffffff !important;"></i> Lihat Evaluasi
+        </a>
+      </div>
+    </div>
+    {% else %}
+    <div class="flat-card" style="padding: 32px 24px; text-align: center; color: var(--text-muted); background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+      <i class="fa-solid fa-clock-rotate-left" style="font-size: 28px; color: var(--text-muted); margin-bottom: 8px; display: block; opacity: 0.5;"></i>
+      Belum ada riwayat pengerjaan Daily Review yang diselesaikan.
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Pagination Controls (10 entries per page) -->
+  {% if total_pages > 1 %}
+  <div style="display: flex; justify-content: center; gap: 8px; margin-top: 12px; align-items: center;">
+    {% if current_page > 1 %}
+      <a href="/student/daily-review?tab=riwayat&page={{ current_page - 1 }}" class="btn btn-outline" style="font-size: 0.82rem; padding: 6px 14px;">← Sebelumnya</a>
+    {% endif %}
+    
+    <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 700;">Halaman {{ current_page }} dari {{ total_pages }}</span>
+
+    {% if current_page < total_pages %}
+      <a href="/student/daily-review?tab=riwayat&page={{ current_page + 1 }}" class="btn btn-outline" style="font-size: 0.82rem; padding: 6px 14px;">Berikutnya →</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% endif %}
+
+</div>
+{% endblock %}

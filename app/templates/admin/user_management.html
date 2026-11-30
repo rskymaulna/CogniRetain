@@ -1,0 +1,657 @@
+{% extends "base.html" %}
+{% block title %}Manajemen User — Admin CogniRetain{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* Tabs Layout */
+  .user-mgmt-tabs-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid var(--border-color);
+    margin-bottom: 24px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .user-mgmt-tabs {
+    display: flex;
+    gap: 8px;
+    width: auto;
+  }
+
+  .user-mgmt-tab-btn {
+    padding: 11px 22px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: -2px;
+    transition: all 0.2s ease;
+  }
+
+  .user-mgmt-tab-btn:hover {
+    color: var(--accent-primary);
+  }
+
+  .user-mgmt-tab-btn.active {
+    border-bottom-color: var(--accent-primary);
+    color: var(--accent-primary);
+  }
+
+  .user-mgmt-add-btn-wrap {
+    margin-bottom: 6px;
+  }
+
+  /* Add User Button (Desktop & Floating Action Button on Mobile) */
+  .btn-add-user-fab {
+    padding: 9px 18px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    background: #4f46e5;
+    border: none;
+    color: #ffffff !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: var(--radius-md);
+    box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+  }
+
+  .btn-add-user-fab:hover {
+    background: #4338ca;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+  }
+
+  .btn-add-user-fab:active {
+    transform: scale(0.97);
+  }
+
+  .fab-btn-label {
+    display: inline;
+  }
+
+  /* User Card */
+  .user-mgmt-card {
+    padding: 16px 20px;
+    border-radius: var(--radius-lg);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    box-shadow: none;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .user-mgmt-card.dosen-card {
+    border-left: 4px solid #6366f1;
+  }
+
+  .user-mgmt-card.mahasiswa-card {
+    border-left: 4px solid #10b981;
+  }
+
+  .user-mgmt-info {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .user-mgmt-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .user-mgmt-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-weight: 700;
+    font-size: 0.8rem;
+    padding: 7px 14px;
+    border-radius: var(--radius-md);
+    border: none;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    box-sizing: border-box;
+    text-align: center;
+  }
+
+  .user-mgmt-btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn-view-profile {
+    background: #4f46e5;
+    color: #ffffff !important;
+  }
+  .btn-view-profile:hover {
+    background: #4338ca;
+  }
+
+  .btn-edit-user {
+    background: #f59e0b;
+    color: #ffffff !important;
+  }
+  .btn-edit-user:hover {
+    background: #d97706;
+  }
+
+  .btn-delete-user {
+    background: #ef4444;
+    color: #ffffff !important;
+  }
+  .btn-delete-user:hover {
+    background: #dc2626;
+  }
+
+  /* Responsive Breakpoints for Mobile */
+  @media (max-width: 768px) {
+    .content-body {
+      padding-bottom: 120px !important;
+    }
+
+    .user-mgmt-tabs-bar {
+      display: block !important;
+      border-bottom: 2px solid var(--border-color) !important;
+      margin-bottom: 20px !important;
+    }
+
+    /* Tab Dosen & Mahasiswa divided 50/50 proportionally left & right */
+    .user-mgmt-tabs {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      width: 100% !important;
+      gap: 0;
+      border-bottom: none !important;
+    }
+
+    .user-mgmt-tab-btn {
+      padding: 12px 6px !important;
+      font-size: 0.88rem !important;
+      width: 100% !important;
+      justify-content: center !important;
+      text-align: center !important;
+    }
+
+    /* Floating Action Button (FAB) on Mobile */
+    .user-mgmt-add-btn-wrap {
+      position: static !important;
+      margin: 0 !important;
+    }
+
+    .btn-add-user-fab {
+      position: fixed !important;
+      bottom: 84px !important; /* Melayang di atas bottom navbar */
+      right: 20px !important; /* Pojok kanan bawah */
+      width: 52px !important;
+      height: 52px !important;
+      min-width: 52px !important;
+      border-radius: 50% !important;
+      background: #4f46e5 !important; /* Background indigo solid */
+      color: #ffffff !important;
+      box-shadow: 0 4px 18px rgba(79, 70, 229, 0.45) !important;
+      z-index: 998 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 0 !important;
+      border: none !important;
+      cursor: pointer !important;
+    }
+
+    .btn-add-user-fab:active {
+      transform: scale(0.92) !important;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.4) !important;
+    }
+
+    .btn-add-user-fab i {
+      font-size: 20px !important;
+      color: #ffffff !important;
+      margin: 0 !important;
+    }
+
+    /* Hide text label on mobile, only show plus icon */
+    .fab-btn-label {
+      display: none !important;
+    }
+
+    /* User card on mobile: info top, action buttons horizontal proportional below */
+    .user-mgmt-card {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      padding: 16px !important;
+      gap: 12px !important;
+    }
+
+    .user-mgmt-info {
+      width: 100%;
+    }
+
+    /* 3 Action buttons divided proportionally horizontally without stacking */
+    .user-mgmt-actions {
+      display: grid !important;
+      grid-template-columns: repeat(3, 1fr) !important;
+      gap: 8px !important;
+      width: 100% !important;
+      margin-top: 4px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .user-mgmt-btn {
+      width: 100% !important;
+      padding: 8px 4px !important;
+      font-size: 0.78rem !important;
+      justify-content: center !important;
+      text-align: center !important;
+      gap: 4px !important;
+    }
+
+    .filter-kelas-card {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 14px !important;
+    }
+
+    .filter-kelas-card form {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      width: 100% !important;
+    }
+
+    .filter-kelas-card select {
+      width: 100% !important;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .user-mgmt-btn {
+      font-size: 0.74rem !important;
+      padding: 7px 2px !important;
+      gap: 3px !important;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 1100px; margin: 0 auto; padding-bottom: 48px;">
+  
+  <!-- Header Title -->
+  <div style="margin-bottom: 20px;">
+    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+      <i class="fa-solid fa-users" style="color: var(--accent-primary); vertical-align: middle; margin-right: 8px;"></i>
+      Manajemen Pengguna (User Management)
+    </h1>
+  </div>
+
+  <!-- Navigation Tabs & Dynamic Add User Button -->
+  <div class="user-mgmt-tabs-bar">
+    <!-- Tabs: Proportional 50/50 on Mobile -->
+    <div class="user-mgmt-tabs">
+      <a href="/admin/users?tab=dosen" 
+         class="user-mgmt-tab-btn {% if active_tab == 'dosen' %}active{% endif %}">
+        <i class="fa-solid fa-user-check" style="font-size: 16px;"></i> Dosen ({{ dosen_list|length }})
+      </a>
+      <a href="/admin/users?tab=mahasiswa" 
+         class="user-mgmt-tab-btn {% if active_tab == 'mahasiswa' %}active{% endif %}">
+        <i class="fa-solid fa-graduation-cap" style="font-size: 16px;"></i> Mahasiswa ({{ mahasiswa_list|length }})
+      </a>
+    </div>
+
+    <!-- Dynamic Add User Button (FAB on Mobile) -->
+    <div class="user-mgmt-add-btn-wrap">
+      {% if active_tab == 'dosen' %}
+        <button type="button" onclick="openModal('addDosenModal')" class="btn-add-user-fab" title="Tambah Dosen Baru" aria-label="Tambah Dosen Baru">
+          <i class="fa-solid fa-plus"></i> <span class="fab-btn-label">Tambah Dosen Baru</span>
+        </button>
+      {% else %}
+        <button type="button" onclick="openModal('addMahasiswaModal')" class="btn-add-user-fab" title="Tambah Mahasiswa Baru" aria-label="Tambah Mahasiswa Baru">
+          <i class="fa-solid fa-plus"></i> <span class="fab-btn-label">Tambah Mahasiswa Baru</span>
+        </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- TAB DOSEN CONTENT -->
+  {% if active_tab == 'dosen' %}
+  <div style="margin-bottom: 16px;">
+    <h3 style="margin: 0; font-size: 1.1rem; color: var(--text-primary); font-weight: 800;">Daftar Akun Dosen</h3>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px;">
+    {% for d in dosen_list %}
+    <div class="flat-card user-mgmt-card dosen-card">
+      <div class="user-mgmt-info">
+        {% if d.avatar_url %}
+          <img src="{{ d.avatar_url }}" alt="{{ d.full_name }}" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid #6366f1; flex-shrink: 0; margin-top: 2px;">
+        {% else %}
+          <div style="width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #4f46e5, #6366f1); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 1.1rem; flex-shrink: 0; margin-top: 2px;">
+            {{ d.full_name[:1].upper() }}
+          </div>
+        {% endif %}
+        <div style="min-width: 0; flex: 1;">
+          <div style="font-weight: 700; font-size: 1.02rem; color: var(--text-primary); word-break: break-word;">{{ d.full_name }}</div>
+          <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; word-break: break-word;">
+            NIDN / ID: <span style="font-family: monospace; font-weight: 700; color: var(--text-primary);">{{ d.id }}</span> • Username: {{ d.username }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons: 3 buttons proportional horizontally -->
+      <div class="user-mgmt-actions">
+        <a href="/admin/users/{{ d.id }}/profile" class="user-mgmt-btn btn-view-profile" title="Lihat Profil & Detail History Dosen">
+          <i class="fa-solid fa-eye"></i> <span>View Profil</span>
+        </a>
+        <button type="button" onclick="openModal('editDosenModal_{{ d.id }}')" class="user-mgmt-btn btn-edit-user" title="Edit Data Dosen">
+          <i class="fa-solid fa-pen-to-square"></i> <span>Edit</span>
+        </button>
+        <button type="button" onclick="openModal('deleteDosenModal_{{ d.id }}')" class="user-mgmt-btn btn-delete-user" title="Hapus Akun Dosen">
+          <i class="fa-solid fa-trash-can"></i> <span>Hapus</span>
+        </button>
+      </div>
+    </div>
+    {% else %}
+    <div class="flat-card" style="padding: 32px; text-align: center; color: var(--text-muted); background: #ffffff; border: 1px solid var(--border-color); box-shadow: none;">
+      Belum ada data Dosen terdaftar.
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- TAB MAHASISWA CONTENT -->
+  {% else %}
+  <div class="flat-card filter-kelas-card" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; background: #ffffff; border: 1px solid var(--border-color); padding: 14px 18px; border-radius: var(--radius-lg); box-shadow: none;">
+    <div>
+      <h3 style="margin: 0; font-size: 1.1rem; color: var(--text-primary); font-weight: 800;">Daftar Akun Mahasiswa</h3>
+      <p style="margin: 2px 0 0 0; font-size: 0.82rem; color: var(--text-muted);">
+        Menampilkan <strong>{{ mahasiswa_list|length }}</strong> mahasiswa
+      </p>
+    </div>
+
+    <!-- Filter Kelas Dropdown Form -->
+    <form method="GET" action="/admin/users" style="display: flex; align-items: center; gap: 10px; margin: 0;">
+      <input type="hidden" name="tab" value="mahasiswa">
+      <label style="font-size: 0.85rem; font-weight: 700; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
+        <i class="fa-solid fa-filter" style="color: var(--accent-primary);"></i> Filter Kelas:
+      </label>
+      <select name="kelas_id" onchange="this.form.submit()" class="form-control" style="padding: 7px 14px; font-size: 0.85rem; font-weight: 700; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: #ffffff; cursor: pointer; min-width: 200px;">
+        <option value="all" {% if selected_kelas_id == 'all' or not selected_kelas_id %}selected{% endif %}>Semua Kelas</option>
+        {% for k in kelas_list %}
+          <option value="{{ k.id }}" {% if selected_kelas_id == (k.id|string) %}selected{% endif %}>Kelas {{ k.name }} (Angkatan {{ k.angkatan }})</option>
+        {% endfor %}
+        <option value="unassigned" {% if selected_kelas_id == 'unassigned' %}selected{% endif %}>Belum Memiliki Kelas</option>
+      </select>
+    </form>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px;">
+    {% for m in mahasiswa_list %}
+    <div class="flat-card user-mgmt-card mahasiswa-card">
+      <div class="user-mgmt-info">
+        {% if m.avatar_url %}
+          <img src="{{ m.avatar_url }}" alt="{{ m.full_name }}" style="width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid #10b981; flex-shrink: 0; margin-top: 2px;">
+        {% else %}
+          <div style="width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #059669, #10b981); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 1.1rem; flex-shrink: 0; margin-top: 2px;">
+            {{ m.full_name[:1].upper() }}
+          </div>
+        {% endif %}
+        <div style="min-width: 0; flex: 1;">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span style="font-weight: 700; font-size: 1.02rem; color: var(--text-primary); word-break: break-word;">{{ m.full_name }}</span>
+            {% if student_classes_map and m.id in student_classes_map and student_classes_map[m.id] %}
+              {% for cname in student_classes_map[m.id] %}
+                <span class="badge badge-info" style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 12px; background: rgba(79, 70, 229, 0.1); color: #4f46e5; border: 1px solid rgba(79, 70, 229, 0.2); display: inline-flex; align-items: center; gap: 4px;">
+                  <i class="fa-solid fa-school" style="font-size: 11px;"></i> {{ cname }}
+                </span>
+              {% endfor %}
+            {% else %}
+              <span class="badge" style="font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 12px; background: rgba(148, 163, 184, 0.12); color: #64748b; border: 1px solid rgba(148, 163, 184, 0.25); display: inline-flex; align-items: center; gap: 4px;">
+                <i class="fa-solid fa-circle-exclamation" style="font-size: 11px;"></i> Belum Punya Kelas
+              </span>
+            {% endif %}
+          </div>
+          <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; word-break: break-word;">
+            NIM: <span style="font-family: monospace; font-weight: 700; color: var(--text-primary);">{{ m.id }}</span> • Angkatan: {{ m.tahun_masuk or '-' }} • Semester: {{ m.semester_aktif or 1 }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons: 3 buttons proportional horizontally -->
+      <div class="user-mgmt-actions">
+        <a href="/admin/users/{{ m.id }}/profile" class="user-mgmt-btn btn-view-profile" title="Lihat Profil & Detail History Mahasiswa">
+          <i class="fa-solid fa-eye"></i> <span>View Profil</span>
+        </a>
+        <button type="button" onclick="openModal('editMhsModal_{{ m.id }}')" class="user-mgmt-btn btn-edit-user" title="Edit Data Mahasiswa">
+          <i class="fa-solid fa-pen-to-square"></i> <span>Edit</span>
+        </button>
+        <button type="button" onclick="openModal('deleteMhsModal_{{ m.id }}')" class="user-mgmt-btn btn-delete-user" title="Hapus Akun Mahasiswa">
+          <i class="fa-solid fa-trash-can"></i> <span>Hapus</span>
+        </button>
+      </div>
+    </div>
+    {% else %}
+    <div class="flat-card" style="padding: 32px; text-align: center; color: var(--text-muted); background: #ffffff; border: 1px solid var(--border-color); box-shadow: none;">
+      Belum ada data Mahasiswa terdaftar pada filter ini.
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- Modal Add Dosen -->
+<div id="addDosenModal" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 520px;">
+    <h3 style="margin-bottom: 8px;">Tambah Akun Dosen Baru</h3>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 18px;">
+      Isikan data NIDN/ID Dosen, nama lengkap, username, dan password untuk membuat akun Dosen baru.
+    </p>
+
+    <form action="/admin/dosen/create" method="POST">
+      <input type="hidden" name="redirect_to" value="/admin/users?tab=dosen">
+      <div class="form-group">
+        <label>NIDN / ID Dosen</label>
+        <input type="text" name="nidn" class="form-control" placeholder="mis. 0412058801" required>
+      </div>
+
+      <div class="form-group">
+        <label>Nama Lengkap Dosen</label>
+        <input type="text" name="full_name" class="form-control" placeholder="mis. Dr. Ir. Budi Santoso, M.Kom." required>
+      </div>
+
+      <div class="form-group">
+        <label>Username Login</label>
+        <input type="text" name="username" class="form-control" placeholder="mis. budi_dosen" required>
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <div style="position: relative; width: 100%; display: flex; align-items: center;">
+          <input type="password" id="addDosenPwd_um" name="password" class="form-control" placeholder="Masukkan password..." style="width: 100%; padding-right: 44px; box-sizing: border-box;" required>
+          <button type="button" onclick="togglePasswordInput('addDosenPwd_um', this)" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 5; background: transparent; border: none; cursor: pointer; color: var(--text-muted); padding: 4px; display: flex; align-items: center; justify-content: center; outline: none;" title="Tampilkan / Sembunyikan Password">
+            <i class="fa-solid fa-eye" style="font-size: 14px;"></i>
+          </button>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <button type="button" onclick="closeModal('addDosenModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, #4f46e5, #6366f1); border: none; padding: 9px 20px; font-weight: 700; color: #ffffff;">Simpan Dosen Baru</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Add Mahasiswa -->
+<div id="addMahasiswaModal" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 520px;">
+    <h3 style="margin-bottom: 8px;">Tambah Akun Mahasiswa Baru</h3>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 18px;">
+      Isikan data NIM, nama lengkap, username, dan password untuk mendaftarkan Mahasiswa baru.
+    </p>
+
+    <form action="/admin/mahasiswa/create" method="POST">
+      <input type="hidden" name="redirect_to" value="/admin/users?tab=mahasiswa">
+      <div class="form-group">
+        <label>NIM / ID Mahasiswa</label>
+        <input type="text" name="nim" class="form-control" placeholder="mis. 2301010045" minlength="1" maxlength="50" required>
+      </div>
+
+      <div class="form-group">
+        <label>Nama Lengkap Mahasiswa</label>
+        <input type="text" name="full_name" class="form-control" placeholder="mis. Ahmad Rizky Pratama" minlength="1" maxlength="150" required>
+      </div>
+
+      <div class="form-group">
+        <label>Username Login</label>
+        <input type="text" name="username" class="form-control" placeholder="mis. ahmad_rizky" minlength="1" maxlength="100" required>
+      </div>
+
+      <div class="form-group">
+        <label>Semester Aktif (1–14)</label>
+        <input type="number" name="semester_aktif" class="form-control" value="1" min="1" max="14" required>
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <div style="position: relative; width: 100%; display: flex; align-items: center;">
+          <input type="password" id="addMhsPwd_um" name="password" class="form-control" placeholder="Masukkan password..." minlength="8" maxlength="255" style="width: 100%; padding-right: 44px; box-sizing: border-box;" required>
+          <button type="button" onclick="togglePasswordInput('addMhsPwd_um', this)" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 5; background: transparent; border: none; cursor: pointer; color: var(--text-muted); padding: 4px; display: flex; align-items: center; justify-content: center; outline: none;" title="Tampilkan / Sembunyikan Password">
+            <i class="fa-solid fa-eye" style="font-size: 14px;"></i>
+          </button>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <button type="button" onclick="closeModal('addMahasiswaModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, #4f46e5, #6366f1); border: none; padding: 9px 20px; font-weight: 700; color: #ffffff;">Simpan Mahasiswa Baru</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modals Edit & Delete for Dosen List -->
+{% for d in dosen_list %}
+<!-- Modal Edit Dosen -->
+<div id="editDosenModal_{{ d.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 500px;">
+    <h3 style="margin-bottom: 14px;">Edit Data Dosen</h3>
+    <form action="/admin/dosen/{{ d.id }}/update" method="POST">
+      <input type="hidden" name="redirect_to" value="/admin/users?tab=dosen">
+      <div class="form-group">
+        <label>Nama Lengkap</label>
+        <input type="text" name="full_name" class="form-control" value="{{ d.full_name }}" required>
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" name="username" class="form-control" value="{{ d.username }}" required>
+      </div>
+      <div class="form-group">
+        <label>Password Baru (Kosongkan jika tidak diubah)</label>
+        <div style="position: relative; width: 100%; display: flex; align-items: center;">
+          <input type="password" id="editDosenPwd_um_{{ d.id }}" name="password" class="form-control" placeholder="Kosongkan jika tetap" style="width: 100%; padding-right: 44px; box-sizing: border-box;">
+          <button type="button" onclick="togglePasswordInput('editDosenPwd_um_{{ d.id }}', this)" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 5; background: transparent; border: none; cursor: pointer; color: var(--text-muted); padding: 4px; display: flex; align-items: center; justify-content: center; outline: none;" title="Tampilkan / Sembunyikan Password">
+            <i class="fa-solid fa-eye" style="font-size: 14px;"></i>
+          </button>
+        </div>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+        <button type="button" onclick="closeModal('editDosenModal_{{ d.id }}')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn" style="background: #f59e0b; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: var(--radius-md);">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Delete Dosen Confirmation -->
+<div id="deleteDosenModal_{{ d.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 440px;">
+    <h3 style="margin-bottom: 10px; color: #ef4444; display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-triangle-exclamation" style="font-size: 20px;"></i> Hapus Dosen
+    </h3>
+    <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.5;">
+      Apakah Anda yakin ingin menghapus akun dosen <strong>"{{ d.full_name }}"</strong> (ID: {{ d.id }})? Action ini tidak dapat dibatalkan.
+    </p>
+
+    <form action="/admin/dosen/{{ d.id }}/delete" method="POST">
+      <input type="hidden" name="redirect_to" value="/admin/users?tab=dosen">
+      <div style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button type="button" onclick="closeModal('deleteDosenModal_{{ d.id }}')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn" style="background: #ef4444; color: #ffffff; border: none; font-weight: 700; padding: 8px 18px; border-radius: var(--radius-md);">Ya, Hapus Dosen</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+
+<!-- Modals Edit & Delete for Mahasiswa List -->
+{% for m in mahasiswa_list %}
+<!-- Modal Edit Mahasiswa -->
+<div id="editMhsModal_{{ m.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 500px;">
+    <h3 style="margin-bottom: 14px;">Edit Data Mahasiswa</h3>
+    <form action="/admin/mahasiswa/{{ m.id }}/update" method="POST">
+      <input type="hidden" name="redirect_to" value="/admin/users?tab=mahasiswa">
+      <div class="form-group">
+        <label>Nama Lengkap</label>
+        <input type="text" name="full_name" class="form-control" value="{{ m.full_name }}" required>
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" name="username" class="form-control" value="{{ m.username }}" required>
+      </div>
+      <div class="form-group">
+        <label>Password Baru (Kosongkan jika tidak diubah)</label>
+        <div style="position: relative; width: 100%; display: flex; align-items: center;">
+          <input type="password" id="editMhsPwd_um_{{ m.id }}" name="password" class="form-control" placeholder="Kosongkan jika tetap" style="width: 100%; padding-right: 44px; box-sizing: border-box;">
+          <button type="button" onclick="togglePasswordInput('editMhsPwd_um_{{ m.id }}', this)" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 5; background: transparent; border: none; cursor: pointer; color: var(--text-muted); padding: 4px; display: flex; align-items: center; justify-content: center; outline: none;" title="Tampilkan / Sembunyikan Password">
+            <i class="fa-solid fa-eye" style="font-size: 14px;"></i>
+          </button>
+        </div>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+        <button type="button" onclick="closeModal('editMhsModal_{{ m.id }}')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn" style="background: #f59e0b; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: var(--radius-md);">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Delete Mahasiswa Confirmation -->
+<div id="deleteMhsModal_{{ m.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 440px;">
+    <h3 style="margin-bottom: 10px; color: #ef4444; display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-triangle-exclamation" style="font-size: 20px;"></i> Hapus Mahasiswa
+    </h3>
+    <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.5;">
+      Apakah Anda yakin ingin menghapus akun mahasiswa <strong>"{{ m.full_name }}"</strong> (NIM: {{ m.id }})? Action ini tidak dapat dibatalkan.
+    </p>
+
+    <form action="/admin/mahasiswa/{{ m.id }}/delete" method="POST">
+      <input type="hidden" name="redirect_to" value="/admin/users?tab=mahasiswa">
+      <div style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button type="button" onclick="closeModal('deleteMhsModal_{{ m.id }}')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn" style="background: #ef4444; color: #ffffff; border: none; font-weight: 700; padding: 8px 18px; border-radius: var(--radius-md);">Ya, Hapus Mahasiswa</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

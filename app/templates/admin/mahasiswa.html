@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Kelola Mahasiswa — Admin CogniRetain{% endblock %}
+
+{% block content %}
+<div class="flat-master-container">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+    <div>
+      <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+        <i class="fa-solid fa-graduation-cap" style="color: #10b981; vertical-align: middle; margin-right: 8px;"></i>
+        Kelola Akun Mahasiswa
+      </h1>
+    </div>
+    <button onclick="openModal('addMhsModal')" class="btn btn-primary" style="padding: 9px 18px; font-weight: 700; border-radius: var(--radius-md);">
+      <i class="fa-solid fa-plus" style="margin-right: 6px;"></i> Tambah Mahasiswa Baru
+    </button>
+  </div>
+
+  <div class="flat-card" style="padding: 0; overflow: hidden; border-radius: var(--radius-lg); background: #ffffff; border: 1px solid var(--border-color); box-shadow: none;">
+    <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem; text-align: left;">
+      <thead>
+        <tr style="background: rgba(0,0,0,0.02); border-bottom: 1px solid var(--border-color);">
+          <th style="padding: 14px 18px;">NIM / ID</th>
+          <th style="padding: 14px 18px;">Nama Lengkap</th>
+          <th style="padding: 14px 18px;">Username</th>
+          <th style="padding: 14px 18px;">Role</th>
+          <th style="padding: 14px 18px; text-align: right;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in mahasiswa_list %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 14px 18px;"><b>{{ m.id }}</b></td>
+          <td style="padding: 14px 18px; font-weight: 600; color: var(--text-primary);">{{ m.full_name }}</td>
+          <td style="padding: 14px 18px;"><code>{{ m.username }}</code></td>
+          <td style="padding: 14px 18px;"><span class="badge badge-success">{{ m.role }}</span></td>
+          <td style="padding: 14px 18px; text-align: right;">
+            <div style="display: inline-flex; gap: 6px; justify-content: flex-end; align-items: center;">
+              <button type="button" onclick="openModal('editMhsModal_{{ m.id }}')" class="btn btn-outline" title="Edit Mahasiswa" style="padding: 6px; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px;">
+                <i class="fa-solid fa-pen-to-square" style="font-size: 13px;"></i>
+              </button>
+              <button type="button" onclick="openModal('deleteMhsModal_{{ m.id }}')" class="btn btn-danger" title="Hapus Mahasiswa" style="padding: 6px; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px;">
+                <i class="fa-solid fa-trash-can" style="font-size: 13px;"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 32px;">Belum ada data mahasiswa.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- All Modals (Placed outside table-container to prevent overflow clipping) -->
+{% for m in mahasiswa_list %}
+<!-- Modal Edit Mahasiswa -->
+<div id="editMhsModal_{{ m.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content">
+    <h3 style="margin-bottom: 16px;">Edit Data Mahasiswa: {{ m.id }}</h3>
+    <form action="/admin/mahasiswa/{{ m.id }}/update" method="POST">
+      <div class="form-group">
+        <label>NIM / ID Mahasiswa</label>
+        <input type="text" class="form-control" value="{{ m.id }}" disabled readonly>
+      </div>
+      <div class="form-group">
+        <label>Nama Lengkap</label>
+        <input type="text" name="full_name" class="form-control" value="{{ m.full_name }}" required>
+      </div>
+      <div class="form-group">
+        <label>Username Login</label>
+        <input type="text" name="username" class="form-control" value="{{ m.username }}" required>
+      </div>
+      <div class="form-group">
+        <label>Password Baru (Opsional)</label>
+        <div style="position: relative; width: 100%; display: flex; align-items: center;">
+          <input type="password" id="editMhsPwd_{{ m.id }}" name="password" class="form-control" placeholder="Biarkan kosong jika tidak diubah" style="width: 100%; padding-right: 44px; box-sizing: border-box;">
+          <button type="button" onclick="togglePasswordInput('editMhsPwd_{{ m.id }}', this)" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 5; background: transparent; border: none; cursor: pointer; color: var(--text-muted); padding: 4px; display: flex; align-items: center; justify-content: center; outline: none;" title="Tampilkan / Sembunyikan Password">
+            <i class="fa-solid fa-eye" style="font-size: 14px;"></i>
+          </button>
+        </div>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <button type="button" onclick="closeModal('editMhsModal_{{ m.id }}')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Konfirmasi Hapus Mahasiswa -->
+<div id="deleteMhsModal_{{ m.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 440px; text-align: center;">
+    <div style="width: 54px; height: 54px; background: rgba(239, 68, 68, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; color: var(--accent-danger);">
+      <i class="fa-solid fa-triangle-exclamation" style="font-size: 26px;"></i>
+    </div>
+    <h3 style="margin-bottom: 8px;">Konfirmasi Hapus Mahasiswa</h3>
+    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">
+      Apakah Anda yakin ingin menghapus data mahasiswa <b>{{ m.full_name }}</b> (NIM: {{ m.id }})? Tindakan ini tidak dapat dibatalkan.
+    </p>
+    <form action="/admin/mahasiswa/{{ m.id }}/delete" method="POST" style="margin: 0;">
+      <div style="display: flex; gap: 12px; justify-content: center;">
+        <button type="button" onclick="closeModal('deleteMhsModal_{{ m.id }}')" class="btn btn-outline" style="min-width: 100px;">Batal</button>
+        <button type="submit" class="btn btn-danger" style="min-width: 100px;">Ya, Hapus</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+
+<!-- Modal Tambah Mahasiswa -->
+<div id="addMhsModal" class="modal-backdrop" style="display: none;">
+  <div class="modal-content">
+    <h3 style="margin-bottom: 16px;">Tambah Akun Mahasiswa</h3>
+    <form action="/admin/mahasiswa/create" method="POST">
+      <div class="form-group">
+        <label>NIM / ID Mahasiswa</label>
+        <input type="text" name="nim" class="form-control" placeholder="mis. MHS01" minlength="1" maxlength="50" required>
+      </div>
+      <div class="form-group">
+        <label>Nama Lengkap</label>
+        <input type="text" name="full_name" class="form-control" placeholder="mis. Budi Santoso" minlength="1" maxlength="150" required>
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" name="username" class="form-control" placeholder="mis. mhs" minlength="1" maxlength="100" required>
+      </div>
+      <div class="form-group">
+        <label>Semester Aktif (1–14)</label>
+        <input type="number" name="semester_aktif" class="form-control" value="1" min="1" max="14" required>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <div style="position: relative; width: 100%; display: flex; align-items: center;">
+          <input type="password" id="addMhsPwd" name="password" class="form-control" placeholder="Masukkan password..." minlength="8" maxlength="255" style="width: 100%; padding-right: 44px; box-sizing: border-box;" required>
+          <button type="button" onclick="togglePasswordInput('addMhsPwd', this)" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 5; background: transparent; border: none; cursor: pointer; color: var(--text-muted); padding: 4px; display: flex; align-items: center; justify-content: center; outline: none;" title="Tampilkan / Sembunyikan Password">
+            <i class="fa-solid fa-eye" style="font-size: 14px;"></i>
+          </button>
+        </div>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <button type="button" onclick="closeModal('addMhsModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Mahasiswa</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

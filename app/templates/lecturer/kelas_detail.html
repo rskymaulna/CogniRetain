@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% block title %}Detail Kelas {{ perkuliahan.kelas.name }} — Dosen CogniRetain{% endblock %}
+
+{% block extra_head %}
+<style>
+.content-body {
+  padding: 16px 18px 48px 18px !important;
+}
+
+@media (max-width: 991px) {
+  .content-body {
+    padding-bottom: 120px !important;
+  }
+}
+
+/* Attempt History Cards */
+.attempt-history-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 640px) {
+  .attempt-history-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.attempt-history-card {
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: all 0.2s ease;
+  position: relative;
+  box-shadow: none !important;
+}
+
+.attempt-history-card:hover {
+  border-color: var(--accent-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.08) !important;
+}
+
+.attempt-history-card.passed {
+  border-left: 4px solid #10b981;
+}
+
+.attempt-history-card.failed {
+  border-left: 4px solid #ef4444;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="flat-master-container">
+  
+  <div style="margin-bottom: 20px;">
+    <a href="/lecturer/kelas?mk_id={{ perkuliahan.mata_kuliah_id }}" class="btn btn-outline" style="font-size: 0.85rem; padding: 6px 14px; display: inline-flex; align-items: center; gap: 6px; border-radius: var(--radius-md);">
+      <i class="fa-solid fa-arrow-left"></i> Kembali ke Daftar Kelas
+    </a>
+  </div>
+
+  <!-- Header Banner Card Identitas Kelas -->
+  <div class="flat-card" style="padding: 24px 26px; border-radius: var(--radius-lg); margin-bottom: 24px; background: #ffffff; border: 1px solid var(--border-color); box-shadow: none;">
+    <div style="font-size: 0.78rem; font-weight: 700; color: var(--accent-primary); text-transform: uppercase; margin-bottom: 4px;">
+      {{ perkuliahan.mata_kuliah.name }} ({{ perkuliahan.mata_kuliah.kode_mk }})
+    </div>
+    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--text-primary); margin: 0 0 12px 0; line-height: 1.25;">
+      Kelas: {{ perkuliahan.kelas.name }}
+    </h1>
+    <div style="display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; color: var(--text-muted);">
+      <div><strong>Angkatan:</strong> <span style="color: var(--text-primary); font-weight: 600; margin-left: 4px;">{{ perkuliahan.kelas.angkatan }}</span></div>
+      <div><strong>Semester:</strong> <span style="color: var(--text-primary); font-weight: 600; margin-left: 4px;">{{ perkuliahan.semester_aktif }} ({{ perkuliahan.tahun_ajaran }})</span></div>
+      <div><strong>Mahasiswa:</strong> <span style="color: var(--text-primary); font-weight: 600; margin-left: 4px;">{{ memberships|length }} Mahasiswa</span></div>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs: Tab Kelas vs Tab Modul vs Tab Aktivitas (Proporsional 3 Kolom) -->
+  <div style="display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 2px solid var(--border-color); margin-bottom: 24px; gap: 4px;">
+    <button type="button" onclick="switchTab('tab-kelas')" id="btn-tab-kelas" class="tab-btn {% if active_tab == 'kelas' %}active{% endif %}" style="padding: 12px 6px; font-weight: 700; font-size: 0.88rem; border: none; background: none; border-bottom: 3px solid {% if active_tab == 'kelas' %}var(--accent-primary){% else %}transparent{% endif %}; color: {% if active_tab == 'kelas' %}var(--accent-primary){% else %}var(--text-muted){% endif %}; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; width: 100%;">
+      <i class="fa-solid fa-users" style="font-size: 14px;"></i> <span>Kelas</span> <span class="badge badge-info" style="font-size: 0.72rem; padding: 2px 7px; border-radius: 10px;">{{ memberships|length }}</span>
+    </button>
+    <button type="button" onclick="switchTab('tab-modul')" id="btn-tab-modul" class="tab-btn {% if active_tab == 'modul' %}active{% endif %}" style="padding: 12px 6px; font-weight: 700; font-size: 0.88rem; border: none; background: none; border-bottom: 3px solid {% if active_tab == 'modul' %}var(--accent-primary){% else %}transparent{% endif %}; color: {% if active_tab == 'modul' %}var(--accent-primary){% else %}var(--text-muted){% endif %}; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; width: 100%;">
+      <i class="fa-solid fa-book-open" style="font-size: 14px;"></i> <span>Modul</span> <span class="badge badge-primary" style="font-size: 0.72rem; padding: 2px 7px; border-radius: 10px;">{{ perkuliahan.modules|length }}</span>
+    </button>
+    <button type="button" onclick="switchTab('tab-aktivitas')" id="btn-tab-aktivitas" class="tab-btn {% if active_tab == 'aktivitas' %}active{% endif %}" style="padding: 12px 6px; font-weight: 700; font-size: 0.88rem; border: none; background: none; border-bottom: 3px solid {% if active_tab == 'aktivitas' %}var(--accent-primary){% else %}transparent{% endif %}; color: {% if active_tab == 'aktivitas' %}var(--accent-primary){% else %}var(--text-muted){% endif %}; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; width: 100%;">
+      <i class="fa-solid fa-chart-line" style="font-size: 14px;"></i> <span>Aktivitas</span> <span class="badge badge-success" style="font-size: 0.72rem; padding: 2px 7px; border-radius: 10px;">{{ activities|length }}</span>
+    </button>
+  </div>
+
+  <!-- TAB KELAS CONTENT -->
+  <div id="tab-kelas" class="tab-content" style="display: {% if active_tab == 'kelas' %}block{% else %}none{% endif %};">
+    <div style="margin-bottom: 16px;">
+      <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-primary);">Daftar Mahasiswa Terdaftar di Kelas Ini</h3>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      {% for m in memberships %}
+      <div class="flat-card" style="padding: 18px 20px; border-radius: var(--radius-lg); background: #ffffff; border: 1px solid var(--border-color); box-shadow: none; display: flex; align-items: flex-start; gap: 18px;">
+        
+        <!-- Kolom Kiri: Foto Profil / Avatar -->
+        <div style="flex-shrink: 0; padding-top: 2px;">
+          {% if m.mahasiswa and m.mahasiswa.avatar_url %}
+            <img src="{{ m.mahasiswa.avatar_url }}" alt="{{ m.mahasiswa.full_name }}" style="width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid #10b981; flex-shrink: 0;">
+          {% else %}
+            <div style="width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 1.35rem; flex-shrink: 0;">
+              {{ m.mahasiswa.full_name[:1].upper() if m.mahasiswa else 'M' }}
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Kolom Kanan: Nama, NIM, Tahun Masuk, dan Tombol di urutan terakhir -->
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+          <div style="font-weight: 800; font-size: 1.05rem; color: var(--text-primary); line-height: 1.3; margin-bottom: 2px;">
+            {{ m.mahasiswa.full_name if m.mahasiswa else m.mahasiswa_id }}
+          </div>
+          <div style="font-size: 0.85rem; color: var(--text-muted);">
+            <strong>NIM:</strong> <span style="font-family: monospace; font-weight: 700; color: var(--text-primary); margin-left: 4px;">{{ m.mahasiswa_id }}</span>
+          </div>
+          <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;">
+            <strong>Tahun Masuk:</strong> <span style="color: var(--text-primary); font-weight: 600; margin-left: 4px;">{{ m.mahasiswa.tahun_masuk if m.mahasiswa and m.mahasiswa.tahun_masuk else perkuliahan.kelas.angkatan }}</span>
+          </div>
+          <div>
+            <a href="/admin/users/{{ m.mahasiswa_id }}/profile?back_url=/lecturer/kelas/{{ perkuliahan.id }}" class="btn" style="font-size: 0.78rem; padding: 7px 14px; display: inline-flex; align-items: center; gap: 6px; background: #4f46e5; color: #ffffff !important; border: none; border-radius: var(--radius-md); font-weight: 700; text-decoration: none; width: fit-content;">
+              <i class="fa-solid fa-eye" style="color: #ffffff; font-size: 12px;"></i> Lihat History & Retensi
+            </a>
+          </div>
+        </div>
+
+      </div>
+      {% else %}
+      <div class="flat-card" style="padding: 36px; text-align: center; color: var(--text-muted); background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg);">
+        Belum ada mahasiswa terdaftar di kelas ini.
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- TAB MODUL CONTENT -->
+  <div id="tab-modul" class="tab-content" style="display: {% if active_tab == 'modul' %}block{% else %}none{% endif %};">
+    <div style="margin-bottom: 16px;">
+      <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-primary);">Modul Materi Pembelajaran</h3>
+    </div>
+
+    {% set total_mods = perkuliahan.modules|length %}
+    {% set col_count = [total_mods, 4]|min if total_mods > 0 else 1 %}
+    <div class="modules-flexible-grid grid-cols-{{ col_count }}">
+      {% for mod in perkuliahan.modules %}
+      <div class="flat-card" style="padding: 20px 22px; border-radius: var(--radius-lg); border: 1px solid var(--border-color); background: #ffffff; box-shadow: none; display: flex; flex-direction: column; justify-content: space-between; min-height: 180px;">
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+            <div style="font-size: 1.1rem; font-weight: 800; color: var(--text-primary);">{{ mod.title }}</div>
+            {% if mod.is_finalized %}
+              <span class="badge badge-success" style="font-size: 0.72rem;"><i class="fa-solid fa-circle-check" style="font-size: 11px;"></i> Finalized</span>
+            {% else %}
+              <span class="badge badge-warning" style="font-size: 0.72rem;">Draft</span>
+            {% endif %}
+          </div>
+          <div style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 6px;">
+            Jumlah Bab: <strong>{{ mod.chapters|length }} Bab</strong>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--text-muted); font-weight: 600; margin-bottom: 12px;">
+            <i class="fa-regular fa-clock" style="font-size: 11px; color: var(--text-muted);"></i>
+            <span>{{ mod.created_at|format_datetime }}</span>
+          </div>
+        </div>
+        <div style="border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 10px;">
+          <a href="/lecturer/matakuliah/{{ perkuliahan.id }}" class="btn" style="width: 100%; font-size: 0.82rem; padding: 8px 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #4f46e5; color: #ffffff !important; border: none; border-radius: var(--radius-md); font-weight: 700;">
+            <i class="fa-solid fa-book-open" style="color: #ffffff;"></i> Kelola Modul
+          </a>
+        </div>
+      </div>
+      {% else %}
+      <div class="flat-card" style="grid-column: 1 / -1; padding: 36px; text-align: center; color: var(--text-muted); background: #ffffff; border: 1px solid var(--border-color);">
+        Belum ada modul materi dibuat.
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- TAB AKTIVITAS CONTENT -->
+  <div id="tab-aktivitas" class="tab-content" style="display: {% if active_tab == 'aktivitas' %}block{% else %}none{% endif %};">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+      <div>
+        <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--text-primary);">Aktivitas Penyelesaian Ujian Mahasiswa</h3>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <input type="text" id="activitySearchInput" onkeyup="filterActivities()" placeholder="Cari nama, NIM, atau ujian..." style="padding: 7px 14px; font-size: 0.82rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); width: 240px; background: #ffffff;">
+      </div>
+    </div>
+
+    <!-- Ringkasan Statistik Aktivitas (Flat Metric Cards) -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px;">
+      <div class="flat-card" style="padding: 16px 20px; border-radius: var(--radius-md); background: #ffffff; border: 1px solid var(--border-color); border-left: 4px solid var(--accent-primary); box-shadow: none;">
+        <div style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.05em;">Total Ujian Selesai</div>
+        <div style="font-size: 1.5rem; font-weight: 900; color: var(--text-primary); margin-top: 2px;">{{ activities|length }} <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Sesi</span></div>
+      </div>
+      
+      <div class="flat-card" style="padding: 16px 20px; border-radius: var(--radius-md); background: #ffffff; border: 1px solid var(--border-color); border-left: 4px solid #10b981; box-shadow: none;">
+        <div style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.05em;">Status Lulus (≥ 70)</div>
+        <div style="font-size: 1.5rem; font-weight: 900; color: #10b981; margin-top: 2px;">
+          {% set passed_activities = activities | selectattr("is_passed") | list %}
+          {{ passed_activities|length }} <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-muted);">Ujian</span>
+        </div>
+      </div>
+
+      <div class="flat-card" style="padding: 16px 20px; border-radius: var(--radius-md); background: #ffffff; border: 1px solid var(--border-color); border-left: 4px solid #f59e0b; box-shadow: none;">
+        <div style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.05em;">Rata-Rata Nilai Kelas</div>
+        <div style="font-size: 1.5rem; font-weight: 900; color: #f59e0b; margin-top: 2px;">
+          {% if activities %}
+            {% set total_score = activities | map(attribute='score_percentage') | sum %}
+            {{ (total_score / activities|length) | round(1) }}%
+          {% else %}
+            0.0%
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Daftar Card Aktivitas Mahasiswa (Grid Cards) -->
+    <div class="attempt-history-grid" id="activityCardContainer">
+      {% for act in activities %}
+      <div class="attempt-history-card activity-card-item {% if act.is_passed %}passed{% else %}failed{% endif %}" data-filter-text="{{ (act.student.full_name if act.student else '') ~ ' ' ~ act.student_id ~ ' ' ~ act.title ~ ' ' ~ (act.course_name or '') }}">
+        <div>
+          <!-- Header: Student Info & Date -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              {% if act.student and act.student.avatar_url %}
+                <img src="{{ act.student.avatar_url }}" alt="{{ act.student.full_name }}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--accent-primary); flex-shrink: 0;">
+              {% else %}
+                <div style="width: 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #4f46e5, #6366f1); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 0.75rem; flex-shrink: 0;">
+                  {{ act.student.full_name[:1].upper() if act.student else 'M' }}
+                </div>
+              {% endif %}
+              <div>
+                <a href="/admin/users/{{ act.student_id }}/profile?back_url=/lecturer/kelas/{{ perkuliahan.id }}?tab=aktivitas" style="font-weight: 700; font-size: 0.85rem; color: var(--text-primary); text-decoration: none;" title="Lihat Profil Mahasiswa">
+                  {{ act.student.full_name if act.student else act.student_id }}
+                </a>
+              </div>
+            </div>
+            <span style="font-size: 0.74rem; color: var(--text-muted); font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+              <i class="fa-regular fa-clock" style="font-size: 11px;"></i> {{ act.created_at | format_datetime }}
+            </span>
+          </div>
+
+          <!-- Exam Title -->
+          <h4 style="font-size: 1rem; font-weight: 800; color: var(--text-primary); margin: 0 0 8px 0; line-height: 1.35;">
+            {{ act.title }}
+          </h4>
+
+          <!-- Meta info: Level & Correct Answers -->
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
+            <span class="badge badge-outline" style="font-size: 0.72rem; text-transform: uppercase; font-weight: 700;">
+              Level: {{ act.segment_level }}
+            </span>
+            <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700; display: inline-flex; align-items: center; gap: 4px;">
+              <i class="fa-solid fa-circle-check" style="color: var(--accent-success); font-size: 12px;"></i> {{ act.correct_count }}/{{ act.total_questions }} Soal Benar
+            </span>
+          </div>
+        </div>
+
+        <!-- Bottom Row: Status Badge & Action Button -->
+        <div style="border-top: 1px solid rgba(226, 232, 240, 0.7); padding-top: 12px; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <div>
+            {% if act.is_passed %}
+              <span class="badge badge-success" style="font-size: 0.78rem; font-weight: 800; padding: 4px 10px; display: inline-flex; align-items: center;">
+                LULUS ({{ act.score_percentage }}%)
+              </span>
+            {% else %}
+              <span class="badge badge-danger" style="font-size: 0.78rem; font-weight: 800; padding: 4px 10px; display: inline-flex; align-items: center;">
+                TIDAK LULUS ({{ act.score_percentage }}%)
+              </span>
+            {% endif %}
+          </div>
+
+          <a href="/student/history/{{ act.id }}" class="btn" style="background: #4f46e5; color: #ffffff !important; font-size: 0.8rem; font-weight: 700; padding: 6px 14px; border-radius: var(--radius-sm); display: inline-flex; align-items: center; gap: 6px; text-decoration: none; border: none; box-shadow: none; transition: background 0.15s ease;" title="Lihat rincian evaluasi & jawaban">
+            <i class="fa-solid fa-eye" style="font-size: 12px; color: #ffffff !important;"></i> Detail Hasil
+          </a>
+        </div>
+      </div>
+      {% else %}
+      <div class="flat-card" style="grid-column: 1 / -1; padding: 36px; text-align: center; color: var(--text-muted); background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg);">
+        <i class="fa-solid fa-clock-rotate-left" style="font-size: 32px; margin-bottom: 10px; color: var(--text-muted); opacity: 0.6;"></i>
+        <h4 style="color: var(--text-primary); font-weight: 700; margin-bottom: 4px;">Belum Ada Aktivitas Ujian</h4>
+        <p style="font-size: 0.85rem; margin: 0;">Belum ada aktivitas pengerjaan kuis/ujian oleh mahasiswa pada kelas ini.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+<script>
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.tab-btn').forEach(el => {
+    el.style.borderBottomColor = 'transparent';
+    el.style.color = 'var(--text-muted)';
+  });
+
+  const contentEl = document.getElementById(tabId);
+  if (contentEl) contentEl.style.display = 'block';
+
+  const activeBtn = document.getElementById('btn-' + tabId);
+  if (activeBtn) {
+    activeBtn.style.borderBottomColor = 'var(--accent-primary)';
+    activeBtn.style.color = 'var(--accent-primary)';
+  }
+
+  // Update URL hash without reloading
+  const tabName = tabId.replace('tab-', '');
+  if (history.pushState) {
+    const newurl = window.location.protocol + "//" + window.location.host + window.location.pathname + '?tab=' + tabName;
+    window.history.pushState({path: newurl}, '', newurl);
+  }
+}
+
+function filterActivities() {
+  const query = document.getElementById('activitySearchInput').value.toLowerCase();
+  const cards = document.querySelectorAll('.activity-card-item');
+  cards.forEach(card => {
+    const text = (card.getAttribute('data-filter-text') || card.innerText).toLowerCase();
+    card.style.display = text.includes(query) ? 'flex' : 'none';
+  });
+}
+</script>
+{% endblock %}

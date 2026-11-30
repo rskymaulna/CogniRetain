@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Kilas Balik Review: {{ title }} — CogniRetain{% endblock %}
+
+{% block extra_head %}
+<style>
+.content-body {
+  padding: 20px 24px 40px 24px !important;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.review-article-body {
+  font-size: 1.06rem;
+  line-height: 1.85;
+  color: var(--text-primary);
+}
+
+.review-article-body p {
+  margin-top: 0;
+  margin-bottom: 1.5em;
+}
+
+.review-article-body h2, .review-article-body h3 {
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-top: 1.8em;
+  margin-bottom: 0.8em;
+  line-height: 1.3;
+}
+
+.review-article-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  margin: 12px 0;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="flat-master-container" style="max-width: 900px; margin: 0 auto;">
+
+  <!-- Navigation & Header Bar -->
+  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+    <a href="/student/daily-review" class="btn btn-outline" style="font-size: 0.86rem; padding: 7px 16px; border-radius: var(--radius-md); display: inline-flex; align-items: center; gap: 6px;">
+      <i class="fa-solid fa-arrow-left"></i> Kembali ke Daftar Daily Review
+    </a>
+
+    <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.2); padding: 6px 14px; border-radius: 9999px; font-size: 0.8rem; font-weight: 800; color: #dc2626;">
+      <i class="fa-solid fa-clock-rotate-left"></i> SPACED REPETITION (SM-2) REVIEW
+    </div>
+  </div>
+
+  <!-- Focused Review Notice Card -->
+  <div class="flat-card" style="padding: 18px 22px; background: linear-gradient(135deg, rgba(79, 70, 229, 0.06), rgba(99, 102, 241, 0.03)); border: 1px solid rgba(99, 102, 241, 0.25); border-left: 4px solid var(--accent-primary); border-radius: var(--radius-lg); margin-bottom: 24px; box-shadow: none;">
+    <div style="display: flex; align-items: flex-start; gap: 14px;">
+      <div style="width: 40px; height: 40px; border-radius: 10px; background: rgba(79, 70, 229, 0.12); display: flex; align-items: center; justify-content: center; color: var(--accent-primary); flex-shrink: 0; margin-top: 2px;">
+        <i class="fa-solid fa-brain" style="font-size: 18px;"></i>
+      </div>
+      <div style="display: flex; align-items: center;">
+        <h4 style="font-size: 0.98rem; font-weight: 800; color: var(--text-primary); margin: 0;">Kilas Balik Memori Sebelum Ujian Review</h4>
+      </div>
+    </div>
+  </div>
+
+  <!-- Focused Material Content Card -->
+  <div class="flat-card" style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 36px 40px; margin-bottom: 28px; box-shadow: none;">
+    
+    <!-- Title & Metadata -->
+    <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 20px; margin-bottom: 28px;">
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+        <span class="badge badge-info" style="font-size: 0.76rem; text-transform: uppercase;">
+          {{ segment_level }}
+        </span>
+        <span style="font-size: 0.84rem; color: var(--text-muted); font-weight: 600;">
+          {{ course_name }} {% if module_title %}• {{ module_title }}{% endif %} {% if chapter_title %}• {{ chapter_title }}{% endif %}
+        </span>
+      </div>
+
+      <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--text-primary); margin: 0; line-height: 1.3;">
+        {{ title }}
+      </h1>
+    </div>
+
+    <!-- Article Content -->
+    <div class="review-article-body">
+      {% if content_text %}
+        {% for paragraph in content_text.split('\n') %}
+          {% if paragraph.strip() %}
+            {% if '<img ' in paragraph %}
+              <div style="margin-bottom: 1.6em; text-align: center;">{{ paragraph.strip()|safe }}</div>
+            {% elif paragraph.strip().startswith('### ') %}
+              <h3>{{ paragraph.strip()[4:] }}</h3>
+            {% elif paragraph.strip().startswith('## ') %}
+              <h2>{{ paragraph.strip()[3:] }}</h2>
+            {% elif paragraph.strip().startswith('# ') %}
+              <h2>{{ paragraph.strip()[2:] }}</h2>
+            {% else %}
+              <p>{{ paragraph.strip() }}</p>
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        <p style="color: var(--text-muted); font-style: italic;">Isi materi bacaan tidak ditemukan.</p>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- Bottom Action Card (Trigger Exam) -->
+  <div class="flat-card" style="background: #ffffff; border: 1.5px solid rgba(79, 70, 229, 0.35); border-radius: var(--radius-lg); padding: 32px 28px; text-align: center; box-shadow: none;">
+    <div style="width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, rgba(79, 70, 229, 0.15), rgba(99, 102, 241, 0.1)); display: flex; align-items: center; justify-content: center; margin: 0 auto 14px auto; color: var(--accent-primary);">
+      <i class="fa-solid fa-bolt" style="font-size: 24px;"></i>
+    </div>
+
+    <h3 style="font-size: 1.3rem; font-weight: 800; color: var(--text-primary); margin: 0 0 6px 0;">
+      Sudah Selesai Membaca & Menyegarkan Ingatan?
+    </h3>
+    <p style="font-size: 0.9rem; color: var(--text-secondary); max-width: 540px; margin: 0 auto 24px auto; line-height: 1.5;">
+      Uji daya ingat dan retensi memori jangka panjang Anda dengan mengerjakan <strong>Kuis Pengulangan Retrieval Practice</strong> ({% if total_questions > 0 %}{{ total_questions }} Butir Soal{% else %}Soal Pengulangan{% endif %}).
+    </p>
+
+    <div style="display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap;">
+      <a href="/student/quiz/{{ segment_level }}/{{ segment_ref_id }}?mode=posttest" 
+         class="btn btn-primary" 
+         data-exam-link="true"
+         data-exam-title="{{ title }}"
+         data-exam-duration="{{ duration_minutes | default(15) }}"
+         style="padding: 12px 28px; font-weight: 800; font-size: 0.96rem; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--radius-md); background: linear-gradient(135deg, #4f46e5, #6366f1); border: none; color: #ffffff; box-shadow: 0 4px 16px rgba(79, 70, 229, 0.3);">
+        <i class="fa-solid fa-bolt"></i> Kerjakan Ujian Sekarang
+      </a>
+
+      <a href="/student/daily-review" class="btn btn-outline" style="padding: 12px 20px; font-weight: 700; font-size: 0.9rem; border-radius: var(--radius-md);">
+        Nanti Saja (Kembali ke Jadwal)
+      </a>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

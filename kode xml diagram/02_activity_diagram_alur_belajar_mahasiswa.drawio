@@ -1,0 +1,375 @@
+<mxfile host="Electron" modified="2026-10-01T04:30:00.000Z" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/24.7.17 Chrome/128.0.6613.36 Electron/32.0.1 Safari/537.36" version="24.7.17" type="device">
+  <diagram id="cogniretain-activity-learning-flow" name="02_Activity_Diagram_Alur_Belajar">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="1260" background="#FFFFFF" math="0" shadow="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ==================== HEADER ==================== -->
+        <mxCell id="hdr" value="&lt;b style=&quot;font-size: 15px;&quot;&gt;UML ACTIVITY DIAGRAM: SIKLUS BELAJAR &amp;amp; EVALUASI KOGNITIF MAHASISWA&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size: 11px; color: #94A3B8;&quot;&gt;Alur: Intersepsi Daily Review SM-2 → Longtext Priming Modal → 3-Pane Reader → Ujian &amp;amp; Penilaian IndoBERT → Gatekeeping Kelulusan 70%&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#1E293B;fontColor=#FFFFFF;arcSize=6;shadow=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="920" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== SWIMLANE POOL ==================== -->
+        <!-- Swimlane 1: Mahasiswa -->
+        <mxCell id="sw-mhs" value="MAHASISWA (ACTIVE LEARNER)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#16A34A;strokeWidth=1.5;fontColor=#15803D;fontStyle=1;fontSize=11;startSize=28;horizontal=1;collapsible=0;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="95" width="300" height="1105" as="geometry" />
+        </mxCell>
+
+        <!-- Swimlane 2: Server FastAPI & Basis Data -->
+        <mxCell id="sw-srv" value="SERVER FASTAPI &amp;amp; BASIS DATA" style="swimlane;whiteSpace=wrap;html=1;fillColor=#F0F9FF;strokeColor=#0284C7;strokeWidth=1.5;fontColor=#0369A1;fontStyle=1;fontSize=11;startSize=28;horizontal=1;collapsible=0;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="95" width="320" height="1105" as="geometry" />
+        </mxCell>
+
+        <!-- Swimlane 3: Mesin AI & SM-2 Engine -->
+        <mxCell id="sw-ai" value="MESIN AI &amp;amp; SPACES REPETITION (SM-2)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=1.5;fontColor=#B45309;fontStyle=1;fontSize=11;startSize=28;horizontal=1;collapsible=0;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="660" y="95" width="300" height="1105" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== NODES: TAHAP 1 - LOGIN & DAILY REVIEW ==================== -->
+        <!-- Start Node -->
+        <mxCell id="node-start" value="" style="ellipse;fillColor=#0F172A;strokeColor=#1E293B;strokeWidth=2;" vertex="1" parent="sw-mhs">
+          <mxGeometry x="135" y="45" width="28" height="28" as="geometry" />
+        </mxCell>
+
+        <!-- Mhs Action 1 -->
+        <mxCell id="act-login" value="Buka Dashboard / Rute Belajar" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontColor=#14532D;fontSize=10;fontStyle=1;shadow=0;" vertex="1" parent="sw-mhs">
+          <mxGeometry x="60" y="95" width="180" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- Server Action 1 -->
+        <mxCell id="act-check-sm2" value="Kueri Tabel schedules:&lt;br&gt;&lt;font color=&quot;#64748B&quot;&gt;Cek Kuis Jatuh Tempo (next_review ≤ now)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;fontColor=#0C4A6E;fontSize=10;fontStyle=1;shadow=0;" vertex="1" parent="sw-srv">
+          <mxGeometry x="45" y="95" width="230" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- Decision 1: Ada Kuis Due? -->
+        <mxCell id="dec-sm2" value="Ada Kuis&lt;br&gt;Jatuh Tempo?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;fontSize=10;fontStyle=1;" vertex="1" parent="sw-srv">
+          <mxGeometry x="95" y="155" width="130" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Server: Tampilkan Blocking Modal -->
+        <mxCell id="act-block-modal" value="Sajikan BLOCKING MODAL&lt;br&gt;&lt;font color=&quot;#DC2626&quot;&gt;(Akses Fitur Lain Dikunci Total)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#991B1B;fontSize=10;fontStyle=1;" vertex="1" parent="sw-srv">
+          <mxGeometry x="45" y="235" width="230" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- Mahasiswa: Kerjakan Daily Review -->
+        <mxCell id="act-mhs-review" value="Kerjakan &amp;amp; Kirim Jawaban&lt;br&gt;Kuis Daily Review Harian" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontColor=#14532D;fontSize=10;fontStyle=1;" vertex="1" parent="sw-mhs">
+          <mxGeometry x="60" y="235" width="180" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- AI: Evaluasi Review & Update SM-2 -->
+        <mxCell id="act-ai-review" value="Evaluasi Jawaban Esai IndoBERT&lt;br&gt;&amp;amp; Hitung Interval Baru SM-2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D97706;fontColor=#78350F;fontSize=10;fontStyle=1;" vertex="1" parent="sw-ai">
+          <mxGeometry x="40" y="235" width="220" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- Server: Update DB & Buka Kunci -->
+        <mxCell id="act-unblock" value="Perbarui schedules &amp;amp;&lt;br&gt;Tutup Blocking Modal" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;fontColor=#0C4A6E;fontSize=10;fontStyle=1;" vertex="1" parent="sw-srv">
+          <mxGeometry x="45" y="295" width="230" height="35" as="geometry" />
+        </mxCell>
+
+        <!-- Merge 1: Masuk Dashboard Bersih -->
+        <mxCell id="merge-dash" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#E2E8F0;strokeColor=#64748B;" vertex="1" parent="sw-srv">
+          <mxGeometry x="150" y="355" width="20" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== TAHAP 2: PRIMING METAKOGNITIF ==================== -->
+        <!-- Mhs Action: Klik Subbab -->
+        <mxCell id="act-click-sub" value="Klik Materi Subbab Baru" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontColor=#14532D;fontSize=10;fontStyle=1;" vertex="1" parent="sw-mhs">
+          <mxGeometry x="60" y="395" width="180" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- Decision 2: Sudah Isi Priming? -->
+        <mxCell id="dec-priming" value="Pernah Isi&lt;br&gt;Priming?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;fontSize=10;fontStyle=1;" vertex="1" parent="sw-srv">
+          <mxGeometry x="95" y="386" width="130" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Server: Tampilkan Modal Priming -->
+        <mxCell id="act-show-priming" value="Sajikan LONGTEXT PRIMING MODAL&lt;br&gt;&lt;font color=&quot;#64748B&quot;&gt;(Wajib Rumuskan Dugaan/Pengetahuan Awal)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;fontColor=#0C4A6E;fontSize=10;fontStyle=1;" vertex="1" parent="sw-srv">
+          <mxGeometry x="45" y="465" width="230" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- Mhs: Ketik Priming -->
+        <mxCell id="act-input-priming" value="Ketik Catatan Pemikiran Awal&lt;br&gt;&amp;amp; Klik 'Buka Materi'" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontColor=#14532D;fontSize=10;fontStyle=1;" vertex="1" parent="sw-mhs">
+          <mxGeometry x="60" y="465" width="180" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- Server: Simpan Priming -->
+        <mxCell id="act-save-priming" value="Simpan ke Tabel reflections&lt;br&gt;&lt;font color=&quot;#64748B&quot;&gt;(flag is_initial_priming = True)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;fontColor=#0C4A6E;fontSize=10;fontStyle=1;" vertex="1" parent="sw-srv">
+          <mxGeometry x="45" y="525" width="230" height="35" as="geometry" />
+        </mxCell>
+
+        <!-- Merge 2: Lanjut Buka Materi -->
+        <mxCell id="merge-reader" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#E2E8F0;strokeColor=#64748B;" vertex="1" parent="sw-srv">
+          <mxGeometry x="150" y="580" width="20" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== TAHAP 3: 3-PANE READER & PENGERJAAN UJIAN ==================== -->
+        <!-- Mhs: Baca 3-Pane Reader -->
+        <mxCell id="act-read-materi" value="Baca Materi pada 3-Pane Reader&lt;br&gt;&lt;font color=&quot;#64748B&quot;&gt;(TOC Accordion, Gambar Inline)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontColor=#14532D;fontSize=10;fontStyle=1;" vertex="1" parent="sw-mhs">
+          <mxGeometry x="60" y="620" width="180" height="42" as="geometry" />
+        </mxCell>
+
+        <!-- Mhs: Klik Mulai Ujian -->
+        <mxCell id="act-start-quiz" value="Klik 'Mulai Ujian Subbab'" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontColor=#14532D;fontSize=10;fontStyle=1;" vertex="1" parent="sw-mhs">
+          <mxGeometry x="60" y="685" width="180" height="35" as="geometry" />
+        </mxCell>
+
+        <!-- Server: Render Soal -->
+        <mxCell id="act-render-quiz" value="Render Lembar Ujian:&lt;br&gt;&lt;font color=&quot;#64748B&quot;&gt;Ambil Soal Valid (PG &amp;amp; Esai) dari questions&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;fontColor=#0C4A6E;fontSize=10;fontStyle=1;" vertex="1" parent="sw-srv">
+          <mxGeometry x="45" y="685" width="230" height="35" as="geometry" />
+        </mxCell>
+
+        <!-- Mhs: Jawab Soal & Submit -->
+        <mxCell id="act-submit-exam" value="Kerjakan &amp;amp; Kirim Lembar Jawaban&lt;br&gt;(Opsi PG &amp;amp; Kalimat Jawaban Esai)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#16A34A;fontColor=#14532D;fontSize=10;fontStyle=1;" vertex="1" parent="sw-mhs">
+          <mxGeometry x="60" y="745" width="180" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== TAHAP 4: PENILAIAN INDOBERT ==================== -->
+        <!-- Server: Koreksi PG -->
+        <mxCell id="act-grade-pg" value="Koreksi Otomatis Soal PG&lt;br&gt;&lt;font color=&quot;#64748B&quot;&gt;(Exact Match Kunci Opsi A/B/C/D)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;fontColor=#0C4A6E;fontSize=10;fontStyle=1;" vertex="1" parent="sw-srv">
+          <mxGeometry x="45" y="745" width="230" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- AI: Penilaian IndoBERT -->
+        <mxCell id="act-indobert-eval" value="Penilaian Esai ASAG IndoBERT:&lt;br&gt;&lt;font color=&quot;#7C2D12&quot;&gt;• Ekstraksi Vektor Embedding 768-D&lt;br&gt;• Komputasi Cosine Sim vs Kunci Dosen&lt;br&gt;• Fallback Fast Scorer TF-IDF jika Ram Penuh&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFEDD5;strokeColor=#EA580C;fontColor=#7C2D12;fontSize=10;fontStyle=1;align=left;spacingLeft=10;" vertex="1" parent="sw-ai">
+          <mxGeometry x="35" y="740" width="230" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Server: Kalkulasi Skor & Snapshot -->
+        <mxCell id="act-calc-score" value="Kalkulasi Nilai Akhir Persentase &amp;amp;&lt;br&gt;Simpan Snapshot ke test_attempts" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;fontColor=#0C4A6E;fontSize=10;fontStyle=1;" vertex="1" parent="sw-srv">
+          <mxGeometry x="45" y="825" width="230" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== TAHAP 5: PERCABANGAN KELULUSAN 70% ==================== -->
+        <!-- Decision 3: Skor >= 70%? -->
+        <mxCell id="dec-pass" value="Skor Akhir&lt;br&gt;≥ 70.0%?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontColor=#78350F;fontSize=11;fontStyle=1;" vertex="1" parent="sw-srv">
+          <mxGeometry x="95" y="885" width="130" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- JALUR LULUS (KANAN / BAWAH) -->
+        <!-- AI: SM-2 High Quality -->
+        <mxCell id="act-sm2-pass" value="Jadwalkan SM-2 Kualitas Tinggi:&lt;br&gt;&lt;font color=&quot;#15803D&quot;&gt;q = 4 atau 5 • Interval Bertambah&lt;br&gt;EF' Meningkat • repetition_count + 1&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#16A34A;fontColor=#14532D;fontSize=10;fontStyle=1;" vertex="1" parent="sw-ai">
+          <mxGeometry x="35" y="885" width="230" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Server: Buka Gembok Subbab -->
+        <mxCell id="act-unlock" value="Buka Gembok Subbab Berikutnya&lt;br&gt;&lt;font color=&quot;#15803D&quot;&gt;(Akses Terbuka Otomatis)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#16A34A;fontColor=#14532D;fontSize=10;fontStyle=1;" vertex="1" parent="sw-srv">
+          <mxGeometry x="45" y="970" width="230" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- Mhs: Tampilkan Hasil Lulus -->
+        <mxCell id="act-view-pass" value="Lihat Hasil Ujian (LULUS)&lt;br&gt;&amp;amp; Lanjut ke Subbab Berikutnya" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#16A34A;fontColor=#14532D;fontSize=10;fontStyle=1;" vertex="1" parent="sw-mhs">
+          <mxGeometry x="60" y="970" width="180" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- Final Node Lulus -->
+        <mxCell id="node-end" value="" style="ellipse;html=1;shape=endState;fillColor=#16A34A;strokeColor=#14532D;strokeWidth=2;" vertex="1" parent="sw-mhs">
+          <mxGeometry x="135" y="1040" width="28" height="28" as="geometry" />
+        </mxCell>
+
+        <!-- JALUR TIDAK LULUS (KIRI) -->
+        <!-- AI: SM-2 Low Quality Reset -->
+        <mxCell id="act-sm2-fail" value="Reset Jadwal SM-2:&lt;br&gt;&lt;font color=&quot;#B91C1C&quot;&gt;q &amp;lt; 3 • Interval Reset = 1 Hari&lt;br&gt;repetition_count = 0 (Ulang Segera)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#991B1B;fontSize=10;fontStyle=1;" vertex="1" parent="sw-ai">
+          <mxGeometry x="35" y="955" width="230" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- Server: Kunci Tetap Aktif -->
+        <mxCell id="act-lock-remain" value="Materi Berikutnya Tetap Terkunci&lt;br&gt;&lt;font color=&quot;#DC2626&quot;&gt;(Gatekeeping 70% Tidak Terpenuhi)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#991B1B;fontSize=10;fontStyle=1;" vertex="1" parent="sw-srv">
+          <mxGeometry x="45" y="1030" width="230" height="38" as="geometry" />
+        </mxCell>
+
+        <!-- Mhs: Tampilkan Hasil Tidak Lulus & Tombol Remedial -->
+        <mxCell id="act-view-fail" value="Status TIDAK LULUS (&amp;lt; 70%)&lt;br&gt;Tombol 'Ulangi Ujian Ini'" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#DC2626;fontColor=#991B1B;fontSize=10;fontStyle=1;" vertex="1" parent="sw-mhs">
+          <mxGeometry x="60" y="885" width="180" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== FOOTER ==================== -->
+        <mxCell id="ftr" value="&lt;font color=&quot;#64748B&quot; style=&quot;font-size: 10px;&quot;&gt;&lt;b&gt;Prinsip Pedagogi Make It Stick:&lt;/b&gt; Retrieval Practice (Kuis Wajib 70%) • Spaced Repetition (SM-2 Scheduling) • Metacognitive Priming (Elaborasi Awal) • IndoBERT ASAG Scorer&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#CBD5E1;fontColor=#334155;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1210" width="920" height="30" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== FLOW CONNECTOR ARROWS ==================== -->
+        <!-- Start -> Login -->
+        <mxCell id="flow-1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16A34A;strokeWidth=2;" edge="1" parent="1" source="node-start" target="act-login">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Login -> Check SM2 -->
+        <mxCell id="flow-2" value="Request Page" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;fontSize=9;fontColor=#0369A1;" edge="1" parent="1" source="act-login" target="act-check-sm2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Check SM2 -> Decision SM2 -->
+        <mxCell id="flow-3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;" edge="1" parent="1" source="act-check-sm2" target="dec-sm2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Decision SM2 -> [Ya] Block Modal -->
+        <mxCell id="flow-4" value="[Ya: Ada Due]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#DC2626;strokeWidth=2;fontSize=9;fontColor=#B91C1C;" edge="1" parent="1" source="dec-sm2" target="act-block-modal">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Block Modal -> Mhs Kerjakan Review -->
+        <mxCell id="flow-5" value="Kunci Layar" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#DC2626;strokeWidth=2;fontSize=9;fontColor=#B91C1C;" edge="1" parent="1" source="act-block-modal" target="act-mhs-review">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Mhs Review -> AI Evaluate -->
+        <mxCell id="flow-6" value="Submit Lembar Review" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D97706;strokeWidth=2;fontSize=9;fontColor=#B45309;" edge="1" parent="1" source="act-mhs-review" target="act-ai-review">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="190" y="345" />
+              <mxPoint x="810" y="345" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- AI Review -> Server Unblock -->
+        <mxCell id="flow-7" value="Nilai &amp;amp; Jadwal Baru" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;fontSize=9;fontColor=#0369A1;" edge="1" parent="1" source="act-ai-review" target="act-unblock">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Unblock -> Merge Dash -->
+        <mxCell id="flow-8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;" edge="1" parent="1" source="act-unblock" target="merge-dash">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Decision SM2 -> [Tidak] Merge Dash -->
+        <mxCell id="flow-9" value="[Tidak: Aman]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16A34A;strokeWidth=2;fontSize=9;fontColor=#15803D;" edge="1" parent="1" source="dec-sm2" target="merge-dash">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="630" y="278" />
+              <mxPoint x="630" y="460" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Merge Dash -> Mhs Klik Subbab -->
+        <mxCell id="flow-10" value="Buka Materi" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16A34A;strokeWidth=2;fontSize=9;fontColor=#15803D;" edge="1" parent="1" source="merge-dash" target="act-click-sub">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Klik Subbab -> Decision Priming -->
+        <mxCell id="flow-11" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;" edge="1" parent="1" source="act-click-sub" target="dec-priming">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Decision Priming -> [Belum] Show Modal -->
+        <mxCell id="flow-12" value="[Belum Isi]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D97706;strokeWidth=2;fontSize=9;fontColor=#B45309;" edge="1" parent="1" source="dec-priming" target="act-show-priming">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Show Modal -> Input Priming -->
+        <mxCell id="flow-13" value="Wajib Isi" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D97706;strokeWidth=2;fontSize=9;fontColor=#B45309;" edge="1" parent="1" source="act-show-priming" target="act-input-priming">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Input Priming -> Save Priming -->
+        <mxCell id="flow-14" value="Kirim Refleksi" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;fontSize=9;fontColor=#0369A1;" edge="1" parent="1" source="act-input-priming" target="act-save-priming">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Save Priming -> Merge Reader -->
+        <mxCell id="flow-15" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;" edge="1" parent="1" source="act-save-priming" target="merge-reader">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Decision Priming -> [Sudah] Merge Reader -->
+        <mxCell id="flow-16" value="[Sudah Isi]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16A34A;strokeWidth=2;fontSize=9;fontColor=#15803D;" edge="1" parent="1" source="dec-priming" target="merge-reader">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="630" y="508" />
+              <mxPoint x="630" y="685" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Merge Reader -> Baca Materi -->
+        <mxCell id="flow-17" value="Akses Membaca" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16A34A;strokeWidth=2;fontSize=9;fontColor=#15803D;" edge="1" parent="1" source="merge-reader" target="act-read-materi">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Baca Materi -> Klik Mulai Ujian -->
+        <mxCell id="flow-18" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16A34A;strokeWidth=2;" edge="1" parent="1" source="act-read-materi" target="act-start-quiz">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Klik Mulai Ujian -> Render Quiz -->
+        <mxCell id="flow-19" value="Request Soal" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;fontSize=9;fontColor=#0369A1;" edge="1" parent="1" source="act-start-quiz" target="act-render-quiz">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Render Quiz -> Jawab & Submit -->
+        <mxCell id="flow-20" value="Sajikan Form" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;fontSize=9;fontColor=#0369A1;" edge="1" parent="1" source="act-render-quiz" target="act-submit-exam">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Submit Exam -> Grade PG -->
+        <mxCell id="flow-21" value="Kirim Jawaban" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;fontSize=9;fontColor=#0369A1;" edge="1" parent="1" source="act-submit-exam" target="act-grade-pg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Submit Exam -> IndoBERT Eval -->
+        <mxCell id="flow-22" value="Teks Esai" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#EA580C;strokeWidth=2;fontSize=9;fontColor=#C2410C;" edge="1" parent="1" source="act-grade-pg" target="act-indobert-eval">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- IndoBERT Eval -> Calc Score -->
+        <mxCell id="flow-23" value="Skor Kemiripan (0.0 - 1.0)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;fontSize=9;fontColor=#0369A1;" edge="1" parent="1" source="act-indobert-eval" target="act-calc-score">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Calc Score -> Decision Pass -->
+        <mxCell id="flow-24" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#0284C7;strokeWidth=2;" edge="1" parent="1" source="act-calc-score" target="dec-pass">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Decision Pass -> [Ya: Lulus >= 70%] SM2 Pass -->
+        <mxCell id="flow-25" value="[Ya: Skor ≥ 70.0%]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16A34A;strokeWidth=2;fontSize=9;fontColor=#15803D;" edge="1" parent="1" source="dec-pass" target="act-sm2-pass">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- SM2 Pass -> Unlock Next Subchapter -->
+        <mxCell id="flow-26" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16A34A;strokeWidth=2;" edge="1" parent="1" source="act-sm2-pass" target="act-unlock">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Unlock -> Mhs View Pass -->
+        <mxCell id="flow-27" value="Status LULUS" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16A34A;strokeWidth=2;fontSize=9;fontColor=#15803D;" edge="1" parent="1" source="act-unlock" target="act-view-pass">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- View Pass -> End State -->
+        <mxCell id="flow-28" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#16A34A;strokeWidth=2;" edge="1" parent="1" source="act-view-pass" target="node-end">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Decision Pass -> [Tidak: Gagal < 70%] View Fail -->
+        <mxCell id="flow-29" value="[Tidak: Skor &amp;lt; 70.0%]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#DC2626;strokeWidth=2;fontSize=9;fontColor=#B91C1C;" edge="1" parent="1" source="dec-pass" target="act-view-fail">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Decision Pass -> Reset SM2 Fail -->
+        <mxCell id="flow-30" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#DC2626;strokeWidth=2;" edge="1" parent="1" source="dec-pass" target="act-sm2-fail">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Reset SM2 -> Lock Remain -->
+        <mxCell id="flow-31" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#DC2626;strokeWidth=2;" edge="1" parent="1" source="act-sm2-fail" target="act-lock-remain">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Fail Remedial Loop -> Back to Baca Materi -->
+        <mxCell id="flow-32" value="Remedial / Pelajari Kembali" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#DC2626;strokeWidth=2;strokeDashArray=3;fontSize=9;fontColor=#B91C1C;" edge="1" parent="1" source="act-view-fail" target="act-read-materi">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="40" y="1000" />
+              <mxPoint x="40" y="736" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

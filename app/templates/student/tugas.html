@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}Tugas Saya — Student CogniRetain{% endblock %}
+
+{% block extra_head %}
+<style>
+.content-body {
+  padding: 16px 18px 28px 18px !important;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="flat-master-container">
+
+  <!-- Header Title -->
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+      <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+        <i class="fa-solid fa-clipboard-list" style="color: var(--accent-primary); vertical-align: middle; margin-right: 8px;"></i>
+        Daftar Tugas Saya
+      </h1>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs: Tab Tugas Saat Ini vs Tab Riwayat Tugas -->
+  <div class="tab-nav-wrapper">
+    <div class="tab-nav-group">
+      <a href="/student/tugas?tab=saat_ini" 
+         class="tab-nav-item {% if active_tab == 'saat_ini' %}active{% endif %}">
+        <i class="fa-solid fa-clock"></i> <span>Tugas Saat Ini ({{ active_tugas|length }})</span>
+      </a>
+      <a href="/student/tugas?tab=riwayat" 
+         class="tab-nav-item {% if active_tab == 'riwayat' %}active{% endif %}">
+        <i class="fa-solid fa-circle-check"></i> <span>Riwayat Tugas ({{ history_tugas|length }})</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Feedback Notifications -->
+  {% if request.query_params.get("msg") %}
+  <div style="background: #ecfdf5; border: 1px solid #10b981; color: #065f46; padding: 12px 18px; border-radius: 10px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; font-size: 0.9rem; font-weight: 600;">
+    <i class="fa-solid fa-circle-check" style="font-size: 16px; color: #10b981;"></i>
+    <span>{{ request.query_params.get("msg") }}</span>
+  </div>
+  {% endif %}
+  {% if request.query_params.get("error") %}
+  <div style="background: #fef2f2; border: 1px solid #ef4444; color: #991b1b; padding: 12px 18px; border-radius: 10px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; font-size: 0.9rem; font-weight: 600;">
+    <i class="fa-solid fa-circle-exclamation" style="font-size: 16px; color: #ef4444;"></i>
+    <span>{{ request.query_params.get("error") }}</span>
+  </div>
+  {% endif %}
+
+  <!-- TAB TUGAS SAAT INI CONTENT -->
+  {% if active_tab == 'saat_ini' %}
+  <div style="display: flex; flex-direction: column; gap: 16px;">
+    {% for t, sub in active_tugas %}
+    <div class="flat-card" style="padding: 20px 24px; background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: none;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+            <span class="badge badge-primary" style="font-size: 0.72rem; text-transform: uppercase;">{{ t.perkuliahan.mata_kuliah.kode_mk }} — {{ t.perkuliahan.mata_kuliah.name }}</span>
+            {% if t.is_in_class %}
+              <span class="badge" style="font-size: 0.72rem; font-weight: 700; background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.3); display: inline-flex; align-items: center; gap: 4px;">
+                <i class="fa-solid fa-chalkboard-user"></i> Sesi Perkuliahan
+              </span>
+            {% endif %}
+            {% if t.perkuliahan.hari and t.perkuliahan.jam_mulai and t.perkuliahan.jam_selesai %}
+              <span style="font-size: 0.76rem; color: #4f46e5; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+                <i class="fa-regular fa-clock"></i> {{ t.perkuliahan.hari }}, {{ t.perkuliahan.jam_mulai }} - {{ t.perkuliahan.jam_selesai }}
+              </span>
+            {% endif %}
+          </div>
+          <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-primary); margin: 6px 0 6px 0;">{{ t.judul }}</h3>
+          <p style="font-size: 0.86rem; color: var(--text-muted); margin: 0 0 10px 0;">{{ t.deskripsi }}</p>
+          <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+            <div style="font-size: 0.82rem; color: #ef4444; font-weight: 700;">
+              <i class="fa-solid fa-calendar-days" style="font-size: 13px; vertical-align: middle;"></i> Tenggat Waktu: {{ t.deadline | format_datetime }}
+            </div>
+            {% if sub and sub.file_path %}
+            <span class="badge badge-success" style="font-size: 0.78rem; padding: 4px 10px; display: inline-flex; align-items: center; gap: 5px;">
+              <i class="fa-solid fa-file-circle-check"></i> Berkas Terkumpul ({{ sub.waktu_kumpul | format_datetime }})
+            </span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" onclick="openUploadModal('{{ t.id }}', '{{ t.judul | escape }}')" class="btn btn-outline" style="font-size: 0.85rem; padding: 9px 15px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; box-shadow: none;">
+              <i class="fa-solid fa-cloud-arrow-up" style="color: var(--accent-primary);"></i>
+              {% if sub and sub.file_path %}Perbarui Berkas{% else %}Unggah Berkas Tugas{% endif %}
+            </button>
+            <a href="/student/tugas/complete/{{ t.id }}" class="btn btn-primary" style="font-size: 0.85rem; padding: 9px 16px; font-weight: 700; background: linear-gradient(135deg, #4f46e5, #6366f1); border: none; color: #ffffff !important; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; border-radius: 8px; box-shadow: none;">
+              <i class="fa-solid fa-book-open" style="color: #ffffff;"></i> Pelajari & Selesaikan Materi →
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="flat-card" style="padding: 36px; text-align: center; color: var(--text-muted); background: #ffffff; border: 1px solid var(--border-color);">
+      Tidak ada tugas aktif yang perlu diselesaikan saat ini.
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- TAB RIWAYAT TUGAS CONTENT -->
+  {% else %}
+  <div style="display: flex; flex-direction: column; gap: 16px;">
+    {% for t, sub in history_tugas %}
+    <div class="flat-card" style="padding: 20px 24px; background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: none;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+            <span class="badge badge-outline" style="font-size: 0.72rem;">{{ t.perkuliahan.mata_kuliah.name }}</span>
+            {% if t.is_in_class %}
+              <span class="badge" style="font-size: 0.72rem; font-weight: 700; background: rgba(245, 158, 11, 0.12); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.3); display: inline-flex; align-items: center; gap: 4px;">
+                <i class="fa-solid fa-chalkboard-user"></i> Sesi Perkuliahan
+              </span>
+            {% endif %}
+            {% if t.perkuliahan.hari and t.perkuliahan.jam_mulai and t.perkuliahan.jam_selesai %}
+              <span style="font-size: 0.76rem; color: #4f46e5; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+                <i class="fa-regular fa-clock"></i> {{ t.perkuliahan.hari }}, {{ t.perkuliahan.jam_mulai }} - {{ t.perkuliahan.jam_selesai }}
+              </span>
+            {% endif %}
+          </div>
+          <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-primary); margin: 6px 0 6px 0;">{{ t.judul }}</h3>
+          <p style="font-size: 0.86rem; color: var(--text-muted); margin: 0 0 10px 0;">{{ t.deskripsi }}</p>
+          <div style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 6px;">
+            Tenggat: {{ t.deadline | format_datetime }}
+          </div>
+          {% if sub and sub.file_path %}
+          <div style="font-size: 0.8rem; color: #059669; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;">
+            <i class="fa-solid fa-file-circle-check"></i> Berkas dikumpulkan pada: {{ sub.waktu_kumpul | format_datetime }}
+          </div>
+          {% endif %}
+        </div>
+
+        <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
+          {% if sub %}
+            <span class="badge badge-success" style="font-size: 0.88rem; padding: 6px 14px; display: inline-flex; align-items: center; gap: 6px;">
+              <i class="fa-solid fa-circle-check" style="font-size: 13px;"></i> Materi Telah Diselesaikan
+            </span>
+          {% else %}
+            <span class="badge badge-danger" style="font-size: 0.88rem; padding: 6px 14px;">Lewat Tenggat (Belum Membaca Materi)</span>
+          {% endif %}
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" onclick="openUploadModal('{{ t.id }}', '{{ t.judul | escape }}')" class="btn btn-outline" style="font-size: 0.78rem; padding: 5px 12px; display: inline-flex; align-items: center; gap: 5px; box-shadow: none;">
+              <i class="fa-solid fa-cloud-arrow-up"></i> {% if sub and sub.file_path %}Ganti Berkas{% else %}Unggah Berkas{% endif %}
+            </button>
+            <a href="{{ t.target_materi_url }}" class="btn btn-outline" style="font-size: 0.78rem; padding: 5px 12px; display: inline-flex; align-items: center; gap: 4px; box-shadow: none;">
+              <i class="fa-solid fa-book-open" style="font-size: 13px;"></i> Pelajari Ulang Materi
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="flat-card" style="padding: 36px; text-align: center; color: var(--text-muted); background: #ffffff; border: 1px solid var(--border-color);">
+      Belum ada riwayat tugas diselesaikan.
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Modal Unggah Berkas Tugas (BVA M05: PDF/DOCX, 1..10 MB) -->
+  <div id="uploadModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 9999; justify-content: center; align-items: center; padding: 16px; backdrop-filter: blur(2px);">
+    <div style="background: #ffffff; width: 100%; max-width: 500px; border-radius: 14px; padding: 26px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 10px 10px -5px rgba(0, 0, 0, 0.04); border: 1px solid var(--border-color);">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+        <h3 style="font-size: 1.18rem; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 8px;">
+          <i class="fa-solid fa-cloud-arrow-up" style="color: var(--accent-primary);"></i>
+          Unggah Berkas Tugas
+        </h3>
+        <button type="button" onclick="closeUploadModal()" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted); line-height: 1;">&times;</button>
+      </div>
+
+      <div style="background: #f8fafc; border-radius: 8px; padding: 10px 14px; margin-bottom: 18px; border: 1px solid #e2e8f0;">
+        <div style="font-size: 0.76rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 2px;">Judul Tugas</div>
+        <div id="modalTugasJudul" style="font-size: 0.92rem; font-weight: 700; color: var(--text-primary);"></div>
+      </div>
+
+      <form id="uploadForm" method="POST" enctype="multipart/form-data">
+        <div style="margin-bottom: 16px;">
+          <label style="display: block; font-size: 0.85rem; font-weight: 700; color: var(--text-primary); margin-bottom: 8px;">
+            Pilih Berkas Tugas (PDF atau DOCX) <span style="color: #ef4444;">*</span>
+          </label>
+          <input type="file" id="tugasFileInput" name="file" accept=".pdf,.docx" required class="form-control" style="width: 100%; padding: 10px; border: 1.5px dashed var(--border-color); border-radius: 8px; font-size: 0.85rem; background: #ffffff;">
+          <small style="display: block; color: var(--text-muted); margin-top: 8px; font-size: 0.8rem; line-height: 1.4;">
+            <i class="fa-solid fa-circle-info" style="color: var(--accent-primary);"></i> Batasan berkas (BVA): Format hanya <strong>.pdf</strong> atau <strong>.docx</strong>, ukuran berkas <strong>1 byte s.d. 10 MB</strong>.
+          </small>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px;">
+          <button type="button" onclick="closeUploadModal()" class="btn btn-outline" style="padding: 9px 18px; font-size: 0.86rem; border-radius: 8px; box-shadow: none;">Batal</button>
+          <button type="submit" class="btn btn-primary" style="padding: 9px 20px; font-size: 0.86rem; font-weight: 700; background: linear-gradient(135deg, #4f46e5, #6366f1); border: none; color: #ffffff !important; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; box-shadow: none;">
+            <i class="fa-solid fa-upload"></i> Kumpulkan Berkas
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+  function openUploadModal(tugasId, tugasJudul) {
+    const form = document.getElementById('uploadForm');
+    form.action = '/student/tugas/' + tugasId + '/upload';
+    document.getElementById('modalTugasJudul').textContent = tugasJudul;
+    document.getElementById('uploadModal').style.display = 'flex';
+  }
+
+  function closeUploadModal() {
+    document.getElementById('uploadModal').style.display = 'none';
+    const fileInput = document.getElementById('tugasFileInput');
+    if (fileInput) fileInput.value = '';
+  }
+
+  // Close modal on background click
+  window.addEventListener('click', function(e) {
+    const modal = document.getElementById('uploadModal');
+    if (e.target === modal) {
+      closeUploadModal();
+    }
+  });
+  </script>
+
+</div>
+{% endblock %}

@@ -1,0 +1,2311 @@
+{% extends "base.html" %}
+{% block title %}{{ subchapter.title }} — Workspace Dosen CogniRetain{% endblock %}
+
+{% block content %}
+<!-- Mobile Overlay Backdrop for Right Sidebar TOC (Transparent click-catcher) -->
+<div id="sidebarMobileBackdrop" onclick="toggleRightSidebar()" style="display: none; position: fixed; inset: 0; background: transparent; z-index: 99990;"></div>
+
+<!-- Reader Flush Attached Wrapper (Left Sidebar - Content Workspace - Right Sidebar) -->
+<div class="reader-flush-container">
+  <!-- Floating Re-open Right Sidebar Button -->
+  <button id="rightSidebarExpandBtn" onclick="toggleRightSidebar()" class="right-sidebar-expand-floating" title="Buka Struktur Dokumen Materi">
+    <i class="fa-solid fa-list-ul" style="font-size: 18px;"></i>
+  </button>
+
+  <!-- 2-Column Reader Layout (Main Article Reader + Right Sidebar TOC) -->
+  <div class="expanded-reader-grid" id="lecturerReaderGrid">
+    
+    <!-- Main Article Content Reader (Identical layout to student view with lecturer action controls) -->
+    <div class="col-center-workspace" style="padding: 36px 40px; background: var(--bg-card); border-radius: 0; border: 1px solid var(--border-color); border-left: none; border-right: none; box-shadow: none;">
+      
+      <!-- Internal Workspace Navigation Header -->
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color); flex-wrap: wrap; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <a href="/lecturer/matakuliah/{{ perkuliahan.id }}" class="btn btn-outline" style="padding: 6px 14px; font-size: 0.85rem; border-radius: var(--radius-md); display: inline-flex; align-items: center; gap: 6px;" title="Kembali ke Workspace {{ perkuliahan.mata_kuliah.name }}">
+            <i class="fa-solid fa-arrow-left"></i> Kembali ke Modul
+          </a>
+        </div>
+      </div>
+    {% if view == 'exam' %}
+      <style>
+        /* =========================================================
+           Google Forms-Style Active Question Card & Floating Toolbar
+           ========================================================= */
+        .gform-cards-container {
+          display: flex;
+          flex-direction: column;
+          gap: 18px;
+          position: relative;
+          width: 100%;
+        }
+
+        .gform-question-container {
+          display: flex;
+          align-items: flex-start;
+          gap: 12px;
+          position: relative;
+          width: 100%;
+          transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Floating Side Action Toolbar */
+        .gform-side-toolbar {
+          position: sticky;
+          top: 90px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 6px;
+          padding: 8px 6px;
+          background: #ffffff;
+          border: 1px solid var(--border-color);
+          border-radius: 12px;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+          z-index: 25;
+          transition: all 0.2s ease;
+          flex-shrink: 0;
+          width: 44px;
+          opacity: 0;
+          visibility: hidden;
+          transform: translateX(-12px);
+          pointer-events: none;
+        }
+
+        /* Active Card makes Toolbar Visible */
+        .gform-question-container.is-active .gform-side-toolbar {
+          opacity: 1;
+          visibility: visible;
+          transform: translateX(0);
+          pointer-events: auto;
+        }
+
+        /* Toolbar Button Items */
+        .gform-tool-btn {
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
+          border: none;
+          background: transparent;
+          color: #475569;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          transition: all 0.18s ease;
+        }
+
+        .gform-tool-btn:hover {
+          background: rgba(79, 70, 229, 0.1);
+          color: var(--accent-primary);
+        }
+
+        .gform-tool-btn.gform-tool-validate:hover {
+          background: rgba(16, 185, 129, 0.15);
+          color: #059669;
+        }
+
+        .gform-tool-btn.gform-tool-commit:hover {
+          background: rgba(79, 70, 229, 0.15);
+          color: #4f46e5;
+        }
+
+        .gform-tool-btn.gform-tool-reject:hover {
+          background: rgba(239, 68, 68, 0.15);
+          color: #dc2626;
+        }
+
+        .gform-tool-btn.gform-tool-danger:hover {
+          background: rgba(239, 68, 68, 0.15);
+          color: #dc2626;
+        }
+
+        /* Tooltip on Hover */
+        .gform-tool-btn .gform-tooltip {
+          position: absolute;
+          left: calc(100% + 10px);
+          top: 50%;
+          transform: translateY(-50%) scale(0.85);
+          opacity: 0;
+          pointer-events: none;
+          background: #1e1b4b;
+          color: #ffffff;
+          padding: 5px 9px;
+          border-radius: 6px;
+          font-size: 0.72rem;
+          font-weight: 700;
+          white-space: nowrap;
+          transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+          z-index: 100;
+          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+        }
+
+        .gform-tool-btn .gform-tooltip::before {
+          content: '';
+          position: absolute;
+          right: 100%;
+          top: 50%;
+          transform: translateY(-50%);
+          border-width: 4px;
+          border-style: solid;
+          border-color: transparent #1e1b4b transparent transparent;
+        }
+
+        .gform-tool-btn:hover .gform-tooltip {
+          opacity: 1;
+          transform: translateY(-50%) scale(1);
+        }
+
+        /* Card Body */
+        .gform-card-body {
+          flex: 1;
+          min-width: 0;
+          background: #ffffff;
+          border: 1px solid var(--border-color);
+          border-radius: var(--radius-md);
+          padding: 22px 24px;
+          box-shadow: none;
+          cursor: pointer;
+          transition: border-color 0.2s ease, border-left 0.2s ease;
+          position: relative;
+          user-select: text;
+        }
+
+        .gform-card-body:hover {
+          border-color: rgba(99, 102, 241, 0.4);
+          box-shadow: none;
+        }
+
+        /* Active State for Card Body */
+        .gform-question-container.is-active .gform-card-body {
+          background: #ffffff;
+          border: 1px solid rgba(99, 102, 241, 0.45);
+          border-left: 6px solid #4f46e5;
+          box-shadow: none;
+          transform: none;
+        }
+
+        /* Drag Handle Dots (Google Forms header icon) */
+        .gform-drag-handle {
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          color: #cbd5e1;
+          margin-top: -10px;
+          margin-bottom: 12px;
+          transition: color 0.2s;
+        }
+
+        .gform-question-container.is-active .gform-drag-handle {
+          color: #818cf8;
+        }
+
+        /* Card Header */
+        .gform-card-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 14px;
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+
+        .gform-badge-group {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .gform-num-pill {
+          font-size: 0.76rem;
+          font-weight: 800;
+          color: var(--text-muted);
+          background: rgba(99, 102, 241, 0.1);
+          padding: 3px 9px;
+          border-radius: 20px;
+          transition: all 0.2s;
+        }
+
+        .gform-question-container.is-active .gform-num-pill {
+          background: #4f46e5;
+          color: #ffffff;
+        }
+
+        /* Question Title */
+        .gform-question-text-wrapper {
+          display: flex;
+          align-items: flex-start;
+          gap: 8px;
+          margin-bottom: 16px;
+        }
+
+        .gform-question-number {
+          font-weight: 800;
+          font-size: 1.05rem;
+          color: #4f46e5;
+          line-height: 1.45;
+        }
+
+        .gform-question-title {
+          font-size: 1.02rem;
+          font-weight: 700;
+          color: var(--text-primary);
+          line-height: 1.5;
+          flex: 1;
+        }
+
+        /* Options for PG Questions */
+        .gform-options-container {
+          margin-left: 12px;
+          margin-bottom: 14px;
+        }
+
+        .gform-options-label {
+          font-size: 0.78rem;
+          font-weight: 700;
+          color: var(--text-secondary);
+          margin-bottom: 8px;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .gform-options-list {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+
+        .gform-option-item {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 10px 14px;
+          border-radius: var(--radius-sm);
+          font-size: 0.88rem;
+          background: rgba(248, 250, 252, 0.9);
+          border: 1px solid rgba(226, 232, 240, 0.9);
+          transition: all 0.15s ease;
+        }
+
+        .gform-option-item:hover {
+          background: #ffffff;
+          border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        .gform-option-item.is-correct {
+          background: rgba(5, 150, 105, 0.08);
+          border-color: rgba(5, 150, 105, 0.35);
+          color: #047857;
+          font-weight: 700;
+        }
+
+        .gform-radio-circle {
+          width: 18px;
+          height: 18px;
+          border-radius: 50%;
+          border: 2px solid #94a3b8;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .gform-option-item.is-correct .gform-radio-circle {
+          border-color: #059669;
+        }
+
+        .gform-radio-inner {
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: #059669;
+        }
+
+        .gform-option-text {
+          flex: 1;
+        }
+
+        .gform-correct-tag {
+          font-size: 0.72rem;
+          font-weight: 800;
+          color: #059669;
+          background: rgba(5, 150, 105, 0.15);
+          padding: 2px 8px;
+          border-radius: 4px;
+          display: inline-flex;
+          align-items: center;
+          gap: 3px;
+        }
+
+        /* Essay Container */
+        .gform-essay-container {
+          margin-left: 12px;
+          margin-bottom: 14px;
+          background: rgba(79, 70, 229, 0.05);
+          padding: 14px 18px;
+          border-radius: var(--radius-sm);
+          border-left: 4px solid var(--accent-primary);
+        }
+
+        .gform-essay-header {
+          font-size: 0.80rem;
+          font-weight: 800;
+          color: var(--accent-primary);
+          margin-bottom: 6px;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .gform-essay-text {
+          font-size: 0.90rem;
+          color: var(--text-primary);
+          line-height: 1.6;
+          margin: 0;
+        }
+
+        /* Card Footer */
+        .gform-card-footer {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-top: 12px;
+          padding-top: 10px;
+          border-top: 1px dashed rgba(99, 102, 241, 0.15);
+          font-size: 0.75rem;
+          color: var(--text-muted);
+        }
+
+        .gform-staging-pill {
+          background: rgba(245, 158, 11, 0.12);
+          color: #b45309;
+          padding: 2px 8px;
+          border-radius: 4px;
+          font-weight: 700;
+        }
+
+        /* Responsive Handling */
+        @media (max-width: 768px) {
+          .gform-question-container {
+            flex-direction: column;
+            gap: 8px;
+          }
+          .gform-side-toolbar {
+            position: static;
+            flex-direction: row;
+            width: 100%;
+            justify-content: center;
+            transform: none;
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+          }
+        }
+      </style>
+
+      <!-- EMBEDDED EXAM MANAGEMENT & VALIDATION WORKSPACE (FR-28 s.d. FR-33C) -->
+      <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 20px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+            <span class="badge badge-primary"><i class="fa-solid fa-bolt" style="font-size: 11px;"></i> Kelola Soal Ujian</span>
+            <span class="badge badge-info" style="text-transform: uppercase;">Level: {{ segment_level }}</span>
+            <span class="badge" style="background: rgba(79, 70, 229, 0.1); color: #4f46e5; border: 1px solid rgba(79, 70, 229, 0.25); font-weight: 700; font-size: 0.76rem; display: inline-flex; align-items: center; gap: 5px;">
+              <i class="fa-solid fa-clock"></i> Batas Waktu: {{ current_exam_duration }} Menit {% if current_exam_duration >= 60 %}({{ (current_exam_duration / 60) | round(1) }} Jam){% endif %}
+            </span>
+          </div>
+          <h1 style="font-size: 1.8rem; font-weight: 800; color: var(--text-primary); line-height: 1.3; margin: 0;">
+            {{ exam_title }}
+          </h1>
+          <p style="font-size: 0.88rem; color: var(--text-muted); margin-top: 4px;">
+            Total {{ exam_questions|length }} Butir Soal • <span style="color: #4f46e5; font-weight: 700;">Klik pada card untuk mengaktifkan tombol aksi</span>
+          </p>
+        </div>
+        
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <!-- Atur Durasi Waktu Kuis Button -->
+          <button type="button" 
+                  onclick="openUpdateDurationModal('{{ current_exam_duration }}', '{{ segment_level }}', '{{ segment_ref_id }}', '{{ subchapter.id }}')"
+                  class="btn btn-outline" 
+                  style="font-size: 0.82rem; padding: 7px 12px; display: inline-flex; align-items: center; gap: 5px; border-color: #cbd5e1;" 
+                  title="Atur Batas Waktu Pengerjaan Kuis (hingga 2 Jam)">
+            <i class="fa-solid fa-clock"></i> Atur Durasi ({{ current_exam_duration }}m)
+          </button>
+
+          <!-- Generate / Regenerate AI Questions Trigger Button -->
+          <button type="button"
+                  onclick="openCustomizeGenModal('{{ perkuliahan.id }}', '{{ module.id }}', '{% if segment_level %}{{ segment_level }}{% else %}subchapter{% endif %}', '{% if segment_ref_id %}{{ segment_ref_id }}{% else %}{{ subchapter.id }}{% endif %}', '{{ subchapter.id }}', '{% if exam_title %}{{ exam_title|escape }}{% else %}{{ subchapter.title|escape }}{% endif %}', {% if segment_level == 'module' %}10, 5{% else %}4, 1{% endif %}, {% if exam_questions %}true{% else %}false{% endif %}, '{{ current_exam_duration }}');"
+                  class="btn btn-primary" 
+                  style="font-size: 0.82rem; padding: 7px 14px; display: inline-flex; align-items: center; gap: 6px; background: linear-gradient(135deg, #4f46e5, #7c3aed); border: none; color: #ffffff; border-radius: var(--radius-md); font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);" 
+                  title="{% if exam_questions %}Kustomisasi & Regenerate Paket Soal AI{% else %}Kustomisasi & Generate Paket Soal AI{% endif %}">
+            <i class="fa-solid {% if exam_questions %}fa-arrows-rotate{% else %}fa-wand-magic-sparkles{% endif %}" style="font-size: 13px;"></i> {% if exam_questions %}Regenerate Soal AI{% else %}Generate Soal AI{% endif %}
+          </button>
+
+          <!-- Validate All Form -->
+          <form action="/lecturer/questions/validate_all" method="POST" style="margin: 0;">
+            <input type="hidden" name="module_id" value="{{ module.id }}">
+            <input type="hidden" name="perkuliahan_id" value="{{ perkuliahan.id }}">
+            <input type="hidden" name="subchapter_id" value="{{ subchapter.id }}">
+            <input type="hidden" name="segment_level" value="{{ segment_level }}">
+            <input type="hidden" name="segment_ref_id" value="{{ segment_ref_id }}">
+            <button type="submit" class="btn btn-success" style="font-size: 0.82rem; padding: 7px 14px; display: inline-flex; align-items: center; gap: 4px;" title="Validasi Seluruh Soal Ujian Segmen Ini">
+              <i class="fa-solid fa-check-double" style="font-size: 13px;"></i> Validasi All
+            </button>
+          </form>
+
+          <!-- Commit All Form -->
+          <form action="/lecturer/questions/commit_all" method="POST" style="margin: 0;" onsubmit="return confirm('Commit seluruh draf soal tervalidasi ke database (ekstraksi IndoBERT)?');">
+            <input type="hidden" name="module_id" value="{{ module.id }}">
+            <input type="hidden" name="perkuliahan_id" value="{{ perkuliahan.id }}">
+            <input type="hidden" name="subchapter_id" value="{{ subchapter.id }}">
+            <input type="hidden" name="segment_level" value="{{ segment_level }}">
+            <input type="hidden" name="segment_ref_id" value="{{ segment_ref_id }}">
+            <button type="submit" class="btn btn-primary" style="font-size: 0.82rem; padding: 7px 14px; display: inline-flex; align-items: center; gap: 4px; background: #059669; border-color: #059669;" title="Commit Seluruh Draf Soal Ke Database">
+              <i class="fa-solid fa-cloud-arrow-up" style="font-size: 13px;"></i> Commit All
+            </button>
+          </form>
+
+          <button onclick="openModal('addManualQModal')" class="btn btn-outline" style="font-size: 0.82rem; padding: 7px 14px; border-color: var(--accent-primary); color: var(--accent-primary);">
+            <i class="fa-solid fa-circle-plus"></i> + Tambah Soal Manual
+          </button>
+        </div>
+      </div>
+
+      <!-- QUESTIONS LIST IN MAIN WORKSPACE (Google Forms Style Active Cards) -->
+      <div class="gform-cards-container">
+        {% for q in exam_questions %}
+          <div class="gform-question-container {% if loop.first %}is-active{% endif %}" id="qcard_{{ loop.index }}" data-card-index="{{ loop.index }}">
+            
+            <!-- Left-Side Floating Vertical Action Toolbar -->
+            <aside class="gform-side-toolbar" aria-label="Aksi Soal {{ loop.index }}">
+              <!-- 1. Tambah Soal Manual (+) -->
+              <button type="button" class="gform-tool-btn" onclick="event.stopPropagation(); openModal('addManualQModal')" title="Tambah Soal Baru (+)">
+                <i class="fa-solid fa-circle-plus" style="font-size: 15px;"></i>
+                <span class="gform-tooltip">Tambah Soal</span>
+              </button>
+
+              <!-- 2. Edit Soal (Pencil) -->
+              <button type="button" class="gform-tool-btn" onclick="event.stopPropagation(); openModal('editQModal_{{ loop.index }}')" title="Edit Soal Ini">
+                <i class="fa-solid fa-pen-to-square" style="font-size: 15px;"></i>
+                <span class="gform-tooltip">Edit Soal</span>
+              </button>
+
+              <!-- 3. Validasi Soal (Check) -->
+              <form action="/lecturer/questions/single_validate" method="POST" style="margin: 0;" onclick="event.stopPropagation();">
+                <input type="hidden" name="module_id" value="{{ module.id }}">
+                <input type="hidden" name="perkuliahan_id" value="{{ perkuliahan.id }}">
+                <input type="hidden" name="subchapter_id" value="{{ subchapter.id }}">
+                <input type="hidden" name="segment_level" value="{{ segment_level }}">
+                <input type="hidden" name="segment_ref_id" value="{{ segment_ref_id }}">
+                {% if q.source == 'staging' %}
+                  <input type="hidden" name="draft_index" value="{{ q.draft_index }}">
+                {% else %}
+                  <input type="hidden" name="question_id" value="{{ q.id }}">
+                {% endif %}
+                <button type="submit" class="gform-tool-btn gform-tool-validate" title="Validasi Butir Soal Ini">
+                  <i class="fa-solid fa-check" style="font-size: 15px;"></i>
+                  <span class="gform-tooltip">Validasi</span>
+                </button>
+              </form>
+
+              <!-- 3b. Reject Soal (Xmark - BVA D05) -->
+              <form action="/lecturer/questions/single_reject" method="POST" style="margin: 0;" onclick="event.stopPropagation();">
+                <input type="hidden" name="module_id" value="{{ module.id }}">
+                <input type="hidden" name="perkuliahan_id" value="{{ perkuliahan.id }}">
+                <input type="hidden" name="subchapter_id" value="{{ subchapter.id }}">
+                <input type="hidden" name="segment_level" value="{{ segment_level }}">
+                <input type="hidden" name="segment_ref_id" value="{{ segment_ref_id }}">
+                {% if q.source == 'staging' %}
+                  <input type="hidden" name="draft_index" value="{{ q.draft_index }}">
+                {% else %}
+                  <input type="hidden" name="question_id" value="{{ q.id }}">
+                {% endif %}
+                <button type="submit" class="gform-tool-btn gform-tool-reject" title="Tolak / Reject Butir Soal Ini" style="color: #ef4444;">
+                  <i class="fa-solid fa-xmark" style="font-size: 15px;"></i>
+                  <span class="gform-tooltip">Reject</span>
+                </button>
+              </form>
+
+              {% if q.source == 'staging' %}
+                <!-- 4. Commit Soal ke DB (Upload Cloud) -->
+                <form action="/lecturer/questions/single_commit" method="POST" style="margin: 0;" onclick="event.stopPropagation();">
+                  <input type="hidden" name="module_id" value="{{ module.id }}">
+                  <input type="hidden" name="perkuliahan_id" value="{{ perkuliahan.id }}">
+                  <input type="hidden" name="subchapter_id" value="{{ subchapter.id }}">
+                  <input type="hidden" name="segment_level" value="{{ segment_level }}">
+                  <input type="hidden" name="segment_ref_id" value="{{ segment_ref_id }}">
+                  <input type="hidden" name="draft_index" value="{{ q.draft_index }}">
+                  <button type="submit" class="gform-tool-btn gform-tool-commit" title="Commit & Publikasikan ke Database">
+                    <i class="fa-solid fa-cloud-arrow-up" style="font-size: 15px;"></i>
+                    <span class="gform-tooltip">Commit ke DB</span>
+                  </button>
+                </form>
+              {% endif %}
+
+              <!-- 5. Salin Teks Soal (Copy) -->
+              <button type="button" class="gform-tool-btn" onclick="event.stopPropagation(); copyQuestionText({{ loop.index }})" title="Salin Teks Soal">
+                <i class="fa-solid fa-copy" style="font-size: 15px;"></i>
+                <span class="gform-tooltip">Salin Soal</span>
+              </button>
+
+              <!-- 6. Hapus Soal (Trash) -->
+              <form action="/lecturer/questions/single_delete" method="POST" style="margin: 0;" onsubmit="return confirm('Hapus butir soal nomor {{ loop.index }} ini?');" onclick="event.stopPropagation();">
+                <input type="hidden" name="module_id" value="{{ module.id }}">
+                <input type="hidden" name="perkuliahan_id" value="{{ perkuliahan.id }}">
+                <input type="hidden" name="subchapter_id" value="{{ subchapter.id }}">
+                <input type="hidden" name="segment_level" value="{{ segment_level }}">
+                <input type="hidden" name="segment_ref_id" value="{{ segment_ref_id }}">
+                {% if q.source == 'staging' %}
+                  <input type="hidden" name="draft_index" value="{{ q.draft_index }}">
+                {% else %}
+                  <input type="hidden" name="question_id" value="{{ q.id }}">
+                {% endif %}
+                <button type="submit" class="gform-tool-btn gform-tool-danger" title="Hapus Butir Soal Ini">
+                  <i class="fa-solid fa-trash-can" style="font-size: 15px;"></i>
+                  <span class="gform-tooltip">Hapus Soal</span>
+                </button>
+              </form>
+            </aside>
+
+            <!-- Question Card Body (Interactive Click Target) -->
+            <div class="gform-card-body" onclick="activateQuestionCard(this)">
+              <!-- Drag / Focus Handle Indicator (::: dots) -->
+              <div class="gform-drag-handle" title="Klik untuk mengaktifkan kartu soal">
+                <svg width="24" height="12" viewBox="0 0 24 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="6" cy="3" r="1.5" fill="currentColor"/>
+                  <circle cx="12" cy="3" r="1.5" fill="currentColor"/>
+                  <circle cx="18" cy="3" r="1.5" fill="currentColor"/>
+                  <circle cx="6" cy="9" r="1.5" fill="currentColor"/>
+                  <circle cx="12" cy="9" r="1.5" fill="currentColor"/>
+                  <circle cx="18" cy="9" r="1.5" fill="currentColor"/>
+                </svg>
+              </div>
+
+              <!-- Header Badges -->
+              <div class="gform-card-header">
+                <div class="gform-badge-group">
+                  <span class="badge {% if q.question_type == 'pg' %}badge-info{% else %}badge-warning{% endif %}" style="font-weight: 800; padding: 4px 10px; font-size: 0.75rem;">
+                    {{ q.question_type|upper }} — {% if q.question_type == 'pg' %}Pilihan Ganda{% else %}Esai Singkat{% endif %}
+                  </span>
+                  {% if q.source == 'db' %}
+                    <span class="badge badge-success" style="font-size: 0.75rem; padding: 4px 10px;"><i class="fa-solid fa-database" style="font-size: 11px;"></i> Dipublikasikan (DB)</span>
+                  {% elif q.status == 'rejected' %}
+                    <span class="badge badge-danger" style="font-size: 0.75rem; padding: 4px 10px; background-color: #ef4444; color: white;"><i class="fa-solid fa-circle-xmark" style="font-size: 11px;"></i> Ditolak (Rejected)</span>
+                  {% elif q.is_validated or q.status == 'validated' %}
+                    <span class="badge badge-success" style="font-size: 0.75rem; padding: 4px 10px;"><i class="fa-solid fa-circle-check" style="font-size: 11px;"></i> Tervalidasi (Staging)</span>
+                  {% else %}
+                    <span class="badge badge-warning" style="font-size: 0.75rem; padding: 4px 10px;"><i class="fa-solid fa-clock" style="font-size: 11px;"></i> Draf Belum Validasi</span>
+                  {% endif %}
+                </div>
+
+                <div class="gform-status-indicator">
+                  <span class="gform-num-pill">Soal #{{ loop.index }}</span>
+                </div>
+              </div>
+
+              <!-- Question Text -->
+              <div class="gform-question-text-wrapper">
+                <div class="gform-question-number">{{ loop.index }}.</div>
+                <div class="gform-question-title" id="qtext_{{ loop.index }}">{{ q.question_text }}</div>
+              </div>
+
+              <!-- Options / Answer Key -->
+              {% if q.question_type == 'pg' and q.options %}
+                <div class="gform-options-container">
+                  <div class="gform-options-label">Pilihan Opsi Jawaban:</div>
+                  <div class="gform-options-list">
+                    {% for opt in q.options %}
+                      {% set is_correct = opt.startswith(q.correct_option) or opt == q.correct_option %}
+                      <div class="gform-option-item {% if is_correct %}is-correct{% endif %}">
+                        <div class="gform-radio-circle">
+                          {% if is_correct %}
+                            <div class="gform-radio-inner"></div>
+                          {% endif %}
+                        </div>
+                        <div class="gform-option-text">{{ opt }}</div>
+                        {% if is_correct %}
+                          <span class="gform-correct-tag"><i class="fa-solid fa-check" style="font-size: 11px;"></i> Kunci Benar</span>
+                        {% endif %}
+                      </div>
+                    {% endfor %}
+                  </div>
+                </div>
+              {% elif q.question_type == 'essay' %}
+                <div class="gform-essay-container">
+                  <div class="gform-essay-header">
+                    <i class="fa-solid fa-microchip" style="font-size: 13px;"></i>
+                    <span>Kunci Jawaban Ideal (IndoBERT Cosine Target — FR-26):</span>
+                  </div>
+                  <div class="gform-essay-text" id="anskey_{{ loop.index }}">{{ q.answer_key }}</div>
+                </div>
+              {% endif %}
+
+              <!-- Bottom metadata footer -->
+              <div class="gform-card-footer">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <i class="fa-solid fa-arrow-pointer" style="font-size: 12px; color: #6366f1;"></i>
+                  <span>Klik card untuk fokus & menggunakan toolbar aksi samping</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% else %}
+          <div style="text-align: center; padding: 48px 24px; color: var(--text-muted); background: rgba(238, 242, 255, 0.6); border: 1.5px dashed rgba(99, 102, 241, 0.3); border-radius: var(--radius-lg); margin-top: 16px;">
+            <div style="width: 56px; height: 56px; border-radius: 50%; background: rgba(79, 70, 229, 0.1); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; color: var(--accent-primary);">
+              <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 24px;"></i>
+            </div>
+            <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-primary); margin-bottom: 6px;">Belum Ada Butir Soal Pada Ujian Ini</h3>
+            <p style="font-size: 0.88rem; color: var(--text-secondary); max-width: 480px; margin: 0 auto 20px auto;">
+              Gunakan AI untuk meng-generate paket soal akademik secara otomatis berbasis materi segmen ini, atau tambahkan butir soal secara manual.
+            </p>
+            <div style="display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;">
+              <button type="button"
+                      onclick="openCustomizeGenModal('{{ perkuliahan.id }}', '{{ module.id }}', '{{ segment_level }}', '{{ segment_ref_id }}', '{{ subchapter.id }}', '{{ exam_title|escape }}', {% if segment_level == 'subchapter' %}4, 1{% else %}10, 5{% endif %});"
+                      class="btn btn-primary" 
+                      style="font-size: 0.88rem; padding: 10px 20px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, #4f46e5, #7c3aed); border: none; border-radius: var(--radius-md); box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25); cursor: pointer;">
+                <i class="fa-solid fa-bolt"></i> Generate Paket Soal AI
+              </button>
+              <button onclick="openModal('addManualQModal')" class="btn btn-outline" style="font-size: 0.88rem; padding: 10px 18px; font-weight: 700;">
+                <i class="fa-solid fa-circle-plus"></i> + Tambah Manual
+              </button>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <!-- Article Header -->
+      <div style="border-bottom: 1px solid var(--border-color); padding-bottom: 20px; margin-bottom: 24px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span class="badge badge-info"><i class="fa-solid fa-book-open" style="font-size: 11px;"></i> Subbab</span>
+            <span style="font-size: 0.82rem; color: var(--text-muted);">{{ module.title }} • Bab {{ chapter.order_number }}: {{ chapter.title }}</span>
+          </div>
+        </div>
+
+        <h1 style="font-size: 2rem; font-weight: 800; color: var(--text-primary); line-height: 1.3; margin-bottom: 24px;">
+          {{ subchapter.title }}
+        </h1>
+      </div>
+
+      <!-- Article Body Text with Paragraph Spacing (1 Enter = <p> margin 1.6em) -->
+      <div class="article-body" style="font-size: 1.08rem; line-height: 1.9; color: var(--text-primary); letter-spacing: 0.01em;">
+        {% if subchapter.content_text %}
+          {% for paragraph in subchapter.content_text.split('\n') %}
+            {% if paragraph.strip() %}
+              {% if '<img ' in paragraph %}
+                <div style="margin-bottom: 1.6em; margin-top: 0; text-align: center;">{{ paragraph.strip()|safe }}</div>
+              {% else %}
+                <p style="margin-bottom: 1.6em; margin-top: 0;">{{ paragraph.strip() }}</p>
+              {% endif %}
+            {% endif %}
+          {% endfor %}
+
+          <!-- Bilah Pemicu AI Question Generator Subbab (FR-20D & FR-33B/C) -->
+          {% set current_sub_key = "subchapter_" ~ subchapter.id %}
+          {% if not generated_exams or current_sub_key not in generated_exams %}
+            <div style="margin-top: 40px; padding: 24px; background: linear-gradient(135deg, rgba(79, 70, 229, 0.06), rgba(124, 58, 237, 0.04)); border: 1.5px dashed rgba(99, 102, 241, 0.35); border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; gap: 16px; min-width: 260px; flex: 1;">
+                <div style="width: 48px; height: 48px; border-radius: var(--radius-md); background: linear-gradient(135deg, #4f46e5, #7c3aed); display: flex; align-items: center; justify-content: center; color: white; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3); flex-shrink: 0;">
+                  <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 20px;"></i>
+                </div>
+                <div>
+                  <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--text-primary); margin: 0 0 4px 0;">Generate Soal AI Subbab Ini</h4>
+                  <p style="font-size: 0.84rem; color: var(--text-muted); margin: 0;">Buat otomatis 4 Soal PG & 1 Soal Esai berbasis materi subbab ini menggunakan AI & NLP KeyBERT.</p>
+                </div>
+              </div>
+              <button type="button"
+                      onclick="openCustomizeGenModal('{{ perkuliahan.id }}', '{{ module.id }}', 'subchapter', '{{ subchapter.id }}', '{{ subchapter.id }}', '{{ subchapter.title|escape }}', 4, 1);"
+                      class="btn btn-primary" 
+                      style="padding: 10px 22px; font-weight: 800; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, #4f46e5, #7c3aed); border: none; border-radius: var(--radius-md); box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25); cursor: pointer;">
+                <i class="fa-solid fa-bolt"></i> Generate Ujian Subbab
+              </button>
+            </div>
+          {% endif %}
+        {% else %}
+          <p style="color: var(--text-muted);">Isi materi subbab ini belum diunggah dosen.</p>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <!-- Integrated Module Content Navigation (Current Module Only) -->
+    {% set current_mod = module if module else subchapter.chapter.module %}
+    {% set nav_nodes = [] %}
+    {% for chap in current_mod.chapters %}
+      {% for sub in chap.subchapters %}
+        {% set _ = nav_nodes.append({
+          'key': 'sub_' ~ sub.id,
+          'title': sub.title,
+          'url': '/lecturer/materi/' ~ sub.id,
+          'badge': 'Subbab'
+        }) %}
+        {% set sub_key = "subchapter_" ~ sub.id %}
+        {% if not generated_exams or sub_key in generated_exams %}
+          {% set _ = nav_nodes.append({
+            'key': 'exam_subchapter_' ~ sub.id,
+            'title': 'Ujian Subbab: ' ~ sub.title,
+            'url': '/lecturer/materi/' ~ subchapter.id ~ '?view=exam&segment_level=subchapter&segment_ref_id=' ~ sub.id,
+            'badge': 'Ujian Subbab'
+          }) %}
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+    {% set mod_key = "module_" ~ current_mod.id %}
+    {% if current_mod.chapters and current_mod.chapters[0].subchapters and (not generated_exams or mod_key in generated_exams) %}
+      {% set _ = nav_nodes.append({
+        'key': 'exam_module_' ~ current_mod.id,
+        'title': 'Ujian Modul: ' ~ current_mod.title,
+        'url': '/lecturer/materi/' ~ subchapter.id ~ '?view=exam&segment_level=module&segment_ref_id=' ~ current_mod.id,
+        'badge': 'Ujian Modul'
+      }) %}
+    {% endif %}
+
+    {% set active_nav_key = ('exam_' ~ segment_level ~ '_' ~ segment_ref_id) if (view == 'exam' and segment_level and segment_ref_id) else ('sub_' ~ subchapter.id) %}
+
+    {% set ns = namespace(prev_node=None, next_node=None, current_node=None, found=false) %}
+    {% for node in nav_nodes %}
+      {% if ns.found and ns.next_node is none %}
+        {% set ns.next_node = node %}
+      {% endif %}
+      {% if node.key == active_nav_key %}
+        {% set ns.found = true %}
+        {% set ns.current_node = node %}
+      {% elif not ns.found %}
+        {% set ns.prev_node = node %}
+      {% endif %}
+    {% endfor %}
+
+    <div style="margin-top: 52px; padding-top: 24px; border-top: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+      <!-- Konten Sebelumnya (Kosong jika tidak ada) -->
+      <div style="flex: 1; min-width: 160px; display: flex; justify-content: flex-start;">
+        {% if ns.prev_node %}
+          <a href="{{ ns.prev_node.url }}" 
+             class="btn btn-outline" 
+             style="padding: 10px 18px; font-size: 0.88rem; font-weight: 700; border-radius: var(--radius-md); display: inline-flex; align-items: center; gap: 8px; max-width: 100%;"
+             title="Ke {{ ns.prev_node.title }}">
+            <i class="fa-solid fa-chevron-left" style="color: var(--accent-primary);"></i>
+            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px;">{{ ns.prev_node.title }}</span>
+          </a>
+        {% endif %}
+      </div>
+
+      <!-- Judul Konten Saat Ini (Tengah) -->
+      <div style="flex: 1; text-align: center; min-width: 200px; padding: 0 12px;">
+        <span style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); display: block; margin-bottom: 2px;">
+          {% if ns.current_node %}{{ ns.current_node.badge }}{% else %}Konten Saat Ini{% endif %}
+        </span>
+        <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--text-primary); margin: 0; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+          {% if ns.current_node %}{{ ns.current_node.title }}{% else %}{{ subchapter.title }}{% endif %}
+        </h4>
+      </div>
+
+      <!-- Konten Berikutnya (Kosong jika tidak ada) -->
+      <div style="flex: 1; min-width: 160px; display: flex; justify-content: flex-end;">
+        {% if ns.next_node %}
+          <a href="{{ ns.next_node.url }}" 
+             class="btn btn-primary" 
+             style="padding: 10px 18px; font-size: 0.88rem; font-weight: 700; border-radius: var(--radius-md); display: inline-flex; align-items: center; gap: 8px; max-width: 100%; background: var(--accent-primary); border-color: var(--accent-primary); color: #ffffff;"
+             title="Ke {{ ns.next_node.title }}">
+            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px;">{{ ns.next_node.title }}</span>
+            <i class="fa-solid fa-chevron-right" style="color: #ffffff;"></i>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Sidebar Collapsible TOC (Identical to Student View + Lecturer Exam Triggers & Actions) -->
+  <div class="col-sidebar-right student-sidebar-right">
+    <!-- Top Row: Collapse Button -->
+    <div style="margin-bottom: 16px;">
+      <button onclick="toggleRightSidebar()" class="right-sidebar-toggle-btn" title="Ciutkan Sidebar Kanan">
+        <i class="fa-solid fa-chevron-right" style="font-size: 15px;"></i>
+      </button>
+    </div>
+
+    <div class="accordion-tree" id="sidebarTocTree">
+      {% set current_mod = module if module else subchapter.chapter.module %}
+      <div class="accordion-module-header" style="cursor: default; background: rgba(79, 70, 229, 0.06); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 8px;">
+        <span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: #1e1b4b; font-size: 0.92rem;">
+          <i class="fa-solid fa-layer-group" style="font-size: 14px; color: var(--accent-primary);"></i>
+          {{ current_mod.title }}
+        </span>
+        {% if current_mod.is_finalized %}
+          <span style="color: #4ade80; font-size: 0.85rem;" title="Selesai / Final"><i class="fa-solid fa-circle-check" style="font-size: 14px;"></i></span>
+        {% endif %}
+      </div>
+
+      <div class="accordion-module-body" style="display: block;">
+        {% for chap in current_mod.chapters %}
+          <div class="accordion-chapter-item">
+            <div class="chapter-title accordion-chapter-header" style="cursor: pointer; display: flex; justify-content: space-between; align-items: center;">
+              <span style="display: inline-flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-chevron-down chapter-arrow-icon" style="font-size: 12px;"></i>
+                Bab {{ chap.order_number }}: {{ chap.title }}
+              </span>
+              {% if chap.is_finalized %}
+                <span style="color: #4ade80; font-size: 0.8rem;" title="Bab Selesai"><i class="fa-solid fa-check" style="font-size: 12px;"></i></span>
+              {% endif %}
+            </div>
+
+            <!-- Indentation Guide Line -->
+            <div class="subchapter-tree-list">
+              {% for sub in chap.subchapters %}
+                <a href="/lecturer/materi/{{ sub.id }}"
+                   class="subchapter-tree-node {% if sub.id == subchapter.id %}active{% endif %}">
+                  <span>{{ sub.title }}</span>
+                </a>
+
+                <!-- Subchapter Exam Node: Generate Button (if not generated) OR Exam List Item (if generated) -->
+                {% set sub_key = "subchapter_" ~ sub.id %}
+                {% if generated_exams and sub_key in generated_exams %}
+                  <a href="/lecturer/materi/{{ subchapter.id }}?view=exam&segment_level=subchapter&segment_ref_id={{ sub.id }}"
+                     class="subchapter-tree-node {% if view == 'exam' and segment_level == 'subchapter' and segment_ref_id == sub.id %}active{% endif %}"
+                     style="display: flex; justify-content: space-between; align-items: center; background: transparent; border-left: none;">
+                    <span>Ujian Subbab</span>
+                  </a>
+                {% else %}
+                  <div style="margin-top: 4px;">
+                    <button type="button" 
+                            onclick="openCustomizeGenModal('{{ perkuliahan.id }}', '{{ current_mod.id }}', 'subchapter', '{{ sub.id }}', '{{ sub.id }}', '{{ sub.title|escape }}', 4, 1);"
+                            class="btn btn-primary" 
+                            style="width: 100%; font-size: 0.78rem; padding: 6px 10px; display: flex; align-items: center; justify-content: space-between; border-radius: var(--radius-sm); background: linear-gradient(135deg, #4f46e5, #6366f1); border: none; color: white; cursor: pointer;">
+                      <span style="display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-bolt" style="font-size: 11px;"></i> Generate Ujian Subbab</span>
+                      <span style="font-size: 0.7rem; opacity: 0.85;">(Kustomisasi)</span>
+                    </button>
+                  </div>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+
+        <!-- Module Exam Node: Generate Button (if not generated) OR Exam List Item (if generated) -->
+        {% set mod_key = "module_" ~ current_mod.id %}
+        {% if generated_exams and mod_key in generated_exams %}
+          <a href="/lecturer/materi/{{ subchapter.id }}?view=exam&segment_level=module&segment_ref_id={{ current_mod.id }}"
+             class="subchapter-tree-node {% if view == 'exam' and segment_level == 'module' and segment_ref_id == current_mod.id %}active{% endif %}"
+             style="display: flex; justify-content: space-between; align-items: center; background: transparent; border-left: none;">
+            <span>Ujian Akhir Modul: {{ current_mod.title }}</span>
+          </a>
+        {% else %}
+          <div style="margin: 8px 0 8px 12px;">
+            <button type="button" 
+                    onclick="openCustomizeGenModal('{{ perkuliahan.id }}', '{{ current_mod.id }}', 'module', '{{ current_mod.id }}', '{{ subchapter.id }}', '{{ current_mod.title|escape }}', 10, 5);"
+                    class="btn btn-primary" 
+                    style="width: 100%; font-size: 0.78rem; padding: 6px 10px; display: flex; align-items: center; justify-content: space-between; border-radius: var(--radius-sm); cursor: pointer;">
+              <span style="display: inline-flex; align-items: center; gap: 4px;"><i class="fa-solid fa-bolt" style="font-size: 11px;"></i> Generate Ujian Modul {{ current_mod.title }}</span>
+              <span style="font-size: 0.7rem; opacity: 0.85;">(Kustomisasi)</span>
+            </button>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Tambah Bab -->
+<div id="addChapModal" class="modal-backdrop" style="display: none;" onclick="if(event.target === this) closeModal('addChapModal')">
+  <div class="modal-content">
+    <h3>Tambah Bab Dalam Modul</h3>
+    <form action="/lecturer/chapters/create" method="POST">
+      <input type="hidden" name="perkuliahan_id" value="{{ perkuliahan.id }}">
+      <input type="hidden" name="module_id" value="{{ module.id }}">
+      <div class="form-group">
+        <label>Urutan Bab</label>
+        <input type="number" name="order_number" class="form-control" value="1" required>
+      </div>
+      <div class="form-group">
+        <label>Judul Bab</label>
+        <input type="text" name="title" class="form-control" placeholder="mis. Bab 2: Normalisasi Basis Data" required>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+        <button type="button" onclick="closeModal('addChapModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Bab</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Tambah Subbab (File / Teks) -->
+<div id="addSubModal" class="modal-backdrop" style="display: none;" onclick="if(event.target === this) closeModal('addSubModal')">
+  <div class="modal-content" style="max-width: 600px;">
+    <h3>Tambah Subbab Materi (File / Input Teks Direct)</h3>
+    <form action="/lecturer/subchapters/create" method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="perkuliahan_id" value="{{ perkuliahan.id }}">
+      <div class="form-group">
+        <label>Pilih Bab Induk</label>
+        <select name="chapter_id" class="form-control" required>
+          {% for mod in perkuliahan.modules %}
+            {% for chap in mod.chapters %}
+              <option value="{{ chap.id }}" {% if chap.id == chapter.id %}selected{% endif %}>Bab {{ chap.order_number }}: {{ chap.title }}</option>
+            {% endfor %}
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Judul Subbab</label>
+        <input type="text" name="title" class="form-control" placeholder="mis. Bentuk Normal Pertama (1NF)" required>
+      </div>
+
+      <div class="form-group">
+        <label style="font-weight: 700;">Opsi 1: Unggah Berkas Dokumen (PDF / DOCX)</label>
+        <div id="subFileDropzone" class="file-dropzone-box" onclick="document.getElementById('subFileInput').click()">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+            <div style="width: 44px; height: 44px; background: rgba(79, 70, 229, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--accent-primary);">
+              <i class="fa-solid fa-cloud-arrow-up" style="font-size: 20px;"></i>
+            </div>
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">
+              Klik atau seret file ke sini<br>
+              <strong style="color: var(--text-primary);">PDF atau DOCX</strong>
+            </p>
+            <div style="display: flex; align-items: center; gap: 6px; margin-top: 4px;">
+              <span class="file-tag tag-pdf">PDF</span>
+              <span class="file-tag tag-docx">DOCX</span>
+            </div>
+          </div>
+        </div>
+        <input type="file" name="file" id="subFileInput" class="form-control" accept=".pdf,.docx" style="display: none;" onchange="updateFileIndicator(this, 'subFileDropzone')">
+      </div>
+
+      <div class="form-group">
+        <label>Opsi 2: Ketik / Tempel Teks Materi Langsung (Raw Text)</label>
+        <textarea name="raw_text" class="form-control" rows="4" placeholder="Ketik isi teks materi subbab di sini..."></textarea>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+        <button type="button" onclick="closeModal('addSubModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary">Unggah & Ekstrak Teks</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Edit Bab -->
+<div id="editChapModal" class="modal-backdrop" style="display: none;" onclick="if(event.target === this) closeModal('editChapModal')">
+  <div class="modal-content">
+    <h3>Edit Judul Bab</h3>
+    <form action="/lecturer/chapters/update" method="POST">
+      <input type="hidden" name="chapter_id" id="editChapId">
+      <input type="hidden" name="redirect_sub_id" value="{{ subchapter.id }}">
+      <div class="form-group">
+        <label>Judul Bab Baru</label>
+        <input type="text" name="title" id="editChapTitle" class="form-control" required>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+        <button type="button" onclick="closeModal('editChapModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Edit Subbab -->
+<div id="editSubModal" class="modal-backdrop" style="display: none;" onclick="if(event.target === this) closeModal('editSubModal')">
+  <div class="modal-content" style="max-width: 600px;">
+    <h3>Edit Subbab Materi</h3>
+    <form action="/lecturer/subchapters/update" method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="subchapter_id" id="editSubId">
+      <div class="form-group">
+        <label>Judul Subbab</label>
+        <input type="text" name="title" id="editSubTitle" class="form-control" required>
+      </div>
+      <div class="form-group">
+        <label style="font-weight: 700;">Unggah Ulang Dokumen Materi Baru (PDF / DOCX)</label>
+        <div id="editSubFileDropzone" class="file-dropzone-box" onclick="document.getElementById('editSubFileInput').click()">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+            <div style="width: 44px; height: 44px; background: rgba(79, 70, 229, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--accent-primary);">
+              <i class="fa-solid fa-cloud-arrow-up" style="font-size: 20px;"></i>
+            </div>
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">
+              Klik atau seret file dokumen pengganti<br>
+              <strong style="color: var(--text-primary);">PDF atau DOCX</strong>
+            </p>
+            <div style="display: flex; align-items: center; gap: 6px; margin-top: 4px;">
+              <span class="file-tag tag-pdf">PDF</span>
+              <span class="file-tag tag-docx">DOCX</span>
+            </div>
+          </div>
+        </div>
+        <input type="file" name="file" id="editSubFileInput" class="form-control" accept=".pdf,.docx" style="display: none;" onchange="updateFileIndicator(this, 'editSubFileDropzone')">
+      </div>
+      <div class="form-group">
+        <label>Atau Edit Teks Materi Langsung (Raw Text)</label>
+        <textarea name="raw_text" id="editSubText" class="form-control" rows="6" placeholder="Edit teks materi di sini..."></textarea>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+        <button type="button" onclick="closeModal('editSubModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Delete Bab Confirmation -->
+<div id="deleteChapModal" class="modal-backdrop" style="display: none;" onclick="if(event.target === this) closeModal('deleteChapModal')">
+  <div class="modal-content" style="max-width: 440px; text-align: center;">
+    <div style="width: 54px; height: 54px; background: rgba(239, 68, 68, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; color: var(--accent-danger);">
+      <i class="fa-solid fa-triangle-exclamation" style="font-size: 26px;"></i>
+    </div>
+    <h3 style="margin-bottom: 8px;">Konfirmasi Hapus Bab</h3>
+    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">
+      Apakah Anda yakin ingin menghapus Bab <strong id="deleteChapTitle"></strong> beserta seluruh subbab di dalamnya? Action ini tidak dapat dibatalkan.
+    </p>
+    <form action="/lecturer/chapters/delete" method="POST" style="margin: 0;">
+      <input type="hidden" name="chapter_id" id="deleteChapId">
+      <input type="hidden" name="redirect_sub_id" value="{{ subchapter.id }}">
+      <div style="display: flex; gap: 12px; justify-content: center;">
+        <button type="button" onclick="closeModal('deleteChapModal')" class="btn btn-outline" style="min-width: 100px;">Batal</button>
+        <button type="submit" class="btn btn-danger" style="min-width: 100px;">Ya, Hapus Bab</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Delete Subbab Confirmation -->
+<div id="deleteSubModal" class="modal-backdrop" style="display: none;" onclick="if(event.target === this) closeModal('deleteSubModal')">
+  <div class="modal-content" style="max-width: 440px; text-align: center;">
+    <div style="width: 54px; height: 54px; background: rgba(239, 68, 68, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; color: var(--accent-danger);">
+      <i class="fa-solid fa-triangle-exclamation" style="font-size: 26px;"></i>
+    </div>
+    <h3 style="margin-bottom: 8px;">Konfirmasi Hapus Subbab</h3>
+    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">
+      Apakah Anda yakin ingin menghapus Subbab <strong id="deleteSubTitle"></strong>? Action ini tidak dapat dibatalkan.
+    </p>
+    <form action="/lecturer/subchapters/delete" method="POST" style="margin: 0;">
+      <input type="hidden" name="subchapter_id" id="deleteSubId">
+      <input type="hidden" name="redirect_sub_id" value="{{ subchapter.id }}">
+      <div style="display: flex; gap: 12px; justify-content: center;">
+        <button type="button" onclick="closeModal('deleteSubModal')" class="btn btn-outline" style="min-width: 100px;">Batal</button>
+        <button type="submit" class="btn btn-danger" style="min-width: 100px;">Ya, Hapus Subbab</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL TAMBAH SOAL MANUAL (FR-30C) -->
+<div id="addManualQModal" class="modal-backdrop" style="display: none;" onclick="if(event.target === this) closeModal('addManualQModal')">
+  <div class="modal-content" style="max-width: 600px;">
+    <h3>+ Tambah Soal Manual (FR-30C)</h3>
+    <form action="/lecturer/questions/add_manual" method="POST">
+      <input type="hidden" name="module_id" value="{{ module.id }}">
+      <input type="hidden" name="perkuliahan_id" value="{{ perkuliahan.id }}">
+      <input type="hidden" name="subchapter_id" value="{{ subchapter.id }}">
+      <input type="hidden" name="segment_level" value="{{ segment_level }}">
+      <input type="hidden" name="segment_ref_id" value="{{ segment_ref_id }}">
+
+      <div class="form-group" style="margin-bottom: 14px;">
+        <label>Tipe Soal</label>
+        <select name="question_type" class="form-control" onchange="toggleAddManualType(this.value)">
+          <option value="pg">Pilihan Ganda (PG)</option>
+          <option value="essay">Esai Singkat</option>
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 14px;">
+        <label>Teks Pertanyaan Soal</label>
+        <textarea name="question_text" class="form-control" rows="3" placeholder="Tuliskan pertanyaan soal di sini (1 s.d. 500 karakter)..." required minlength="1" maxlength="500"></textarea>
+      </div>
+
+      <div id="manualPgFields">
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label>Opsi Jawaban (1 Opsi Per Baris, mis. A. Opsi Satu)</label>
+          <textarea name="options_raw" class="form-control" rows="4" placeholder="A. Opsi Jawaban 1&#10;B. Opsi Jawaban 2&#10;C. Opsi Jawaban 3&#10;D. Opsi Jawaban 4"></textarea>
+        </div>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label>Kunci Jawaban Benar (mis. A)</label>
+          <input type="text" name="correct_option" class="form-control" placeholder="A">
+        </div>
+      </div>
+
+      <div id="manualEssayFields" style="display: none;">
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label>Kunci Jawaban Ideal Esai (IndoBERT Semantic Embedding Target — FR-26)</label>
+          <textarea name="answer_key" class="form-control" rows="4" maxlength="1000" placeholder="Tuliskan jawaban ideal esai (maksimal 1000 karakter) yang akan diekstrak vektor embedding IndoBERT..."></textarea>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+        <button type="button" onclick="closeModal('addManualQModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary">+ Tambahkan Soal Manual</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- EDIT QUESTION MODALS (OUTSIDE BACKDROP-FILTER CONTAINER) -->
+{% if view == 'exam' and exam_questions %}
+  {% for q in exam_questions %}
+    <div id="editQModal_{{ loop.index }}" class="modal-backdrop" style="display: none;">
+      <div class="modal-content" style="max-width: 600px;">
+        <h3>Edit Butir Soal Ujian</h3>
+        <form action="/lecturer/questions/single_edit" method="POST">
+          <input type="hidden" name="module_id" value="{{ module.id }}">
+          <input type="hidden" name="perkuliahan_id" value="{{ perkuliahan.id }}">
+          <input type="hidden" name="subchapter_id" value="{{ subchapter.id }}">
+          <input type="hidden" name="segment_level" value="{{ segment_level }}">
+          <input type="hidden" name="segment_ref_id" value="{{ segment_ref_id }}">
+          {% if q.source == 'staging' %}
+            <input type="hidden" name="draft_index" value="{{ q.draft_index }}">
+          {% else %}
+            <input type="hidden" name="question_id" value="{{ q.id }}">
+          {% endif %}
+
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label>Teks Pertanyaan Soal</label>
+            <textarea name="question_text" class="form-control" rows="3" required minlength="1" maxlength="500">{{ q.question_text }}</textarea>
+          </div>
+
+          {% if q.question_type == 'pg' %}
+            <div class="form-group" style="margin-bottom: 14px;">
+              <label>Opsi Jawaban (1 Opsi Per Baris)</label>
+              <textarea name="options_raw" class="form-control" rows="4">{% if q.options %}{{ q.options|join('\n') }}{% endif %}</textarea>
+            </div>
+            <div class="form-group" style="margin-bottom: 14px;">
+              <label>Kunci Jawaban Benar (Huruf A/B/C/D atau Opsi Teks)</label>
+              <input type="text" name="correct_option" class="form-control" value="{{ q.correct_option or '' }}">
+            </div>
+          {% else %}
+            <div class="form-group" style="margin-bottom: 14px;">
+              <label>Kunci Jawaban Ideal Esai (Target Embedding IndoBERT — FR-26)</label>
+              <textarea name="answer_key" class="form-control" rows="4" maxlength="1000">{{ q.answer_key or '' }}</textarea>
+            </div>
+          {% endif %}
+
+          <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+            <button type="button" onclick="closeModal('editQModal_{{ loop.index }}')" class="btn btn-outline">Batal</button>
+            <button type="submit" class="btn btn-primary">Simpan Perubahan Soal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  {% endfor %}
+{% endif %}
+
+<script>
+function toggleAddManualType(typeVal) {
+  const pgFields = document.getElementById('manualPgFields');
+  const essayFields = document.getElementById('manualEssayFields');
+  if (typeVal === 'pg') {
+    pgFields.style.display = 'block';
+    essayFields.style.display = 'none';
+  } else {
+    pgFields.style.display = 'none';
+    essayFields.style.display = 'block';
+  }
+}
+</script>
+
+<script>
+window.openModal = window.openModal || function(modalId) {
+  const modal = document.getElementById(modalId);
+  if (modal) {
+    modal.style.display = 'flex';
+  }
+};
+
+window.closeModal = window.closeModal || function(modalId) {
+  const modal = document.getElementById(modalId);
+  if (modal) {
+    modal.style.display = 'none';
+  }
+};
+
+// =========================================================
+// Google Forms Question Card Activation & Action Handlers
+// =========================================================
+function activateQuestionCard(cardBodyElem) {
+  const container = cardBodyElem.closest('.gform-question-container');
+  if (!container) return;
+  
+  // Deactivate all question cards
+  document.querySelectorAll('.gform-question-container.is-active').forEach(c => {
+    c.classList.remove('is-active');
+  });
+  
+  // Activate clicked question card
+  container.classList.add('is-active');
+  
+
+}
+
+function copyQuestionText(index) {
+  const qText = document.getElementById('qtext_' + index);
+  if (!qText) return;
+  
+  let fullText = qText.innerText.trim();
+  const container = document.getElementById('qcard_' + index);
+  if (container) {
+    const opts = container.querySelectorAll('.gform-option-text');
+    if (opts && opts.length > 0) {
+      fullText += '\n\nOpsi Jawaban:\n';
+      opts.forEach(opt => {
+        fullText += opt.innerText.trim() + '\n';
+      });
+    }
+    const ansKey = container.querySelector('.gform-essay-text');
+    if (ansKey) {
+      fullText += '\n\nKunci Jawaban:\n' + ansKey.innerText.trim();
+    }
+  }
+  
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(fullText).then(() => {
+      showToast('Teks butir soal #' + index + ' berhasil disalin ke clipboard!');
+    }).catch(() => {
+      fallbackCopyText(fullText, index);
+    });
+  } else {
+    fallbackCopyText(fullText, index);
+  }
+}
+
+function fallbackCopyText(text, index) {
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  document.body.appendChild(textarea);
+  textarea.select();
+  document.execCommand('copy');
+  document.body.removeChild(textarea);
+  showToast('Teks butir soal #' + index + ' berhasil disalin ke clipboard!');
+}
+
+function showToast(msg) {
+  let toast = document.getElementById('globalAppToast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'globalAppToast';
+    toast.style.cssText = 'position: fixed; bottom: 28px; right: 28px; z-index: 999999; background: #1e1b4b; color: #ffffff; padding: 12px 20px; border-radius: 12px; font-size: 0.88rem; font-weight: 700; box-shadow: 0 12px 36px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 10px; transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); opacity: 0; transform: translateY(16px); pointer-events: none; border: 1px solid rgba(99, 102, 241, 0.3);';
+    document.body.appendChild(toast);
+  }
+  toast.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg> ' + msg;
+  toast.style.opacity = '1';
+  toast.style.transform = 'translateY(0)';
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(16px)';
+  }, 2800);
+}
+
+// Ensure the first question card is activated on load
+document.addEventListener('DOMContentLoaded', () => {
+  const firstCard = document.querySelector('.gform-question-container');
+  if (firstCard && !document.querySelector('.gform-question-container.is-active')) {
+    firstCard.classList.add('is-active');
+  }
+});
+</script>
+
+function toggleEditSidebarMode() {
+  const container = document.getElementById('sidebarTocTree');
+  const btn = document.getElementById('editModeToggleBtn');
+  const icon = document.getElementById('editToggleIcon');
+  const text = document.getElementById('editToggleText');
+  if (!container || !btn) return;
+
+  const isActive = container.classList.contains('edit-mode-active');
+  if (isActive) {
+    container.classList.remove('edit-mode-active');
+    btn.style.background = 'rgba(99, 102, 241, 0.08)';
+    btn.style.color = 'var(--text-secondary)';
+    btn.style.border = '1px solid var(--border-color)';
+    btn.style.boxShadow = 'none';
+    if (text) text.innerText = 'Edit: OFF';
+    if (icon) {
+      icon.className = 'fa-solid fa-toggle-off';
+      icon.style.color = 'var(--text-muted)';
+    }
+  } else {
+    container.classList.add('edit-mode-active');
+    btn.style.background = 'linear-gradient(135deg, #4f46e5, #6366f1)';
+    btn.style.color = '#ffffff';
+    btn.style.border = 'none';
+    btn.style.boxShadow = '0 4px 12px rgba(79, 70, 229, 0.3)';
+    if (text) text.innerText = 'Edit: ON';
+    if (icon) {
+      icon.className = 'fa-solid fa-toggle-on';
+      icon.style.color = '#ffffff';
+    }
+  }
+
+
+}
+
+function handleEditChapClick(btnElement) {
+  const chapId = btnElement.getAttribute('data-chap-id');
+  const chapTitle = btnElement.getAttribute('data-chap-title');
+  document.getElementById('editChapId').value = chapId;
+  document.getElementById('editChapTitle').value = chapTitle;
+  openModal('editChapModal');
+}
+
+function handleEditSubClick(btnElement) {
+  const subId = btnElement.getAttribute('data-sub-id');
+  const subTitle = btnElement.getAttribute('data-sub-title');
+  const subText = btnElement.getAttribute('data-sub-text');
+  document.getElementById('editSubId').value = subId;
+  document.getElementById('editSubTitle').value = subTitle;
+  document.getElementById('editSubText').value = subText || '';
+  openModal('editSubModal');
+}
+
+function handleDeleteChapClick(btnElement) {
+  const chapId = btnElement.getAttribute('data-chap-id');
+  const chapTitle = btnElement.getAttribute('data-chap-title');
+  document.getElementById('deleteChapId').value = chapId;
+  document.getElementById('deleteChapTitle').innerText = chapTitle;
+  openModal('deleteChapModal');
+}
+
+function handleDeleteSubClick(btnElement) {
+  const subId = btnElement.getAttribute('data-sub-id');
+  const subTitle = btnElement.getAttribute('data-sub-title');
+  document.getElementById('deleteSubId').value = subId;
+  document.getElementById('deleteSubTitle').innerText = subTitle;
+  openModal('deleteSubModal');
+}
+</script>
+
+<style>
+.file-dropzone-box {
+  border: 2px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 24px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  background: rgba(79, 70, 229, 0.03);
+}
+.file-dropzone-box:hover, .file-dropzone-box.dragover {
+  border-color: #6366f1 !important;
+  background: rgba(99, 102, 241, 0.08) !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.15) !important;
+}
+.file-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 6px;
+  letter-spacing: 0.5px;
+}
+.tag-pdf { background: rgba(244, 63, 94, 0.12); color: #f43f5e; border: 1px solid rgba(244, 63, 94, 0.25); }
+.tag-docx { background: rgba(2, 132, 199, 0.12); color: #0284c7; border: 1px solid rgba(2, 132, 199, 0.25); }
+.tag-txt { background: rgba(16, 185, 129, 0.12); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.25); }
+</style>
+
+<script>
+function formatFileSize(bytes) {
+  if (!bytes || bytes === 0) return '0 Bytes';
+  const k = 1024;
+  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+}
+
+function updateFileIndicator(input, dropzoneId) {
+  var dropzone = document.getElementById(dropzoneId);
+  if (!dropzone) return;
+
+  if (input.files && input.files[0]) {
+    var file = input.files[0];
+    var ext = file.name.split('.').pop().toLowerCase();
+    var sizeStr = formatFileSize(file.size);
+
+    var badgeBg = 'linear-gradient(135deg, #6366f1, #4f46e5)';
+    var iconClass = 'fa-file-lines';
+    var extLabel = ext.toUpperCase();
+
+    if (ext === 'pdf') {
+      badgeBg = 'linear-gradient(135deg, #f43f5e, #e11d48)';
+      iconClass = 'fa-file-pdf';
+      extLabel = 'PDF';
+    } else if (ext === 'docx' || ext === 'doc') {
+      badgeBg = 'linear-gradient(135deg, #0284c7, #2563eb)';
+      iconClass = 'fa-file-word';
+      extLabel = 'DOCX';
+    } else if (ext === 'txt') {
+      badgeBg = 'linear-gradient(135deg, #10b981, #059669)';
+      iconClass = 'fa-file-code';
+      extLabel = 'TXT';
+    }
+
+    dropzone.style.borderColor = '#6366f1';
+    dropzone.style.background = 'rgba(99, 102, 241, 0.05)';
+    dropzone.style.boxShadow = '0 4px 14px rgba(99, 102, 241, 0.12)';
+
+    dropzone.innerHTML = `
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px; text-align: left;">
+        <div style="display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1;">
+          <div style="width: 46px; height: 46px; border-radius: 12px; background: ${badgeBg}; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; flex-shrink: 0; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+            <i class="fa-solid ${iconClass}" style="font-size: 18px;"></i>
+            <span style="font-size: 0.62rem; font-weight: 800; text-transform: uppercase; margin-top: 1px; letter-spacing: 0.5px;">${extLabel}</span>
+          </div>
+          <div style="min-width: 0; flex: 1;">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 2px;">
+              <span style="font-weight: 700; font-size: 0.9rem; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px;" title="${file.name}">${file.name}</span>
+              <span style="background: rgba(16, 185, 129, 0.12); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.72rem; padding: 2px 8px; border-radius: 20px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;">
+                <i class="fa-solid fa-circle-check" style="font-size: 11px;"></i> Terpilih
+              </span>
+            </div>
+            <p style="margin: 0; font-size: 0.78rem; color: var(--text-muted); font-weight: 500;">
+              Ukuran: <strong style="color: var(--text-primary);">${sizeStr}</strong> • Format: <span style="text-transform: uppercase; font-weight: 700; color: var(--accent-primary);">${ext}</span>
+            </p>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+          <button type="button" onclick="event.stopPropagation(); document.getElementById('${input.id}').click();" class="btn" style="font-size: 0.78rem; padding: 6px 12px; background: rgba(99, 102, 241, 0.1); color: var(--accent-primary); border: 1px solid rgba(99, 102, 241, 0.2); font-weight: 700; border-radius: var(--radius-md);">
+            Ganti
+          </button>
+          <button type="button" onclick="event.stopPropagation(); clearFileUpload('${input.id}', '${dropzoneId}');" class="btn" style="font-size: 0.78rem; padding: 6px 10px; background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2); font-weight: 700; border-radius: var(--radius-md);" title="Batal / Hapus Berkas">
+            <i class="fa-solid fa-xmark" style="font-size: 14px;"></i>
+          </button>
+        </div>
+      </div>
+    `;
+
+
+  }
+}
+
+function clearFileUpload(inputId, dropzoneId) {
+  var input = document.getElementById(inputId);
+  var dropzone = document.getElementById(dropzoneId);
+  if (input) input.value = '';
+  if (!dropzone) return;
+
+  dropzone.style.borderColor = 'var(--border-color)';
+  dropzone.style.background = 'rgba(79, 70, 229, 0.03)';
+  dropzone.style.boxShadow = 'none';
+
+  dropzone.innerHTML = `
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px;">
+      <div style="width: 44px; height: 44px; background: rgba(79, 70, 229, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--accent-primary);">
+        <i class="fa-solid fa-cloud-arrow-up" style="font-size: 20px;"></i>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--text-muted); margin: 0;">
+        Klik atau seret file ke sini<br>
+        <strong style="color: var(--text-primary);">PDF atau DOCX</strong>
+      </p>
+      <div style="display: flex; align-items: center; gap: 6px; margin-top: 4px;">
+        <span class="file-tag tag-pdf">PDF</span>
+        <span class="file-tag tag-docx">DOCX</span>
+      </div>
+    </div>
+  `;
+
+
+}
+
+function setupDragAndDrop(inputId, dropzoneId) {
+  var dropzone = document.getElementById(dropzoneId);
+  var input = document.getElementById(inputId);
+  if (!dropzone || !input) return;
+
+  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(function(eventName) {
+    dropzone.addEventListener(eventName, function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }, false);
+  });
+
+  ['dragenter', 'dragover'].forEach(function(eventName) {
+    dropzone.addEventListener(eventName, function() {
+      dropzone.classList.add('dragover');
+    }, false);
+  });
+
+  ['dragleave', 'drop'].forEach(function(eventName) {
+    dropzone.addEventListener(eventName, function() {
+      dropzone.classList.remove('dragover');
+    }, false);
+  });
+
+  dropzone.addEventListener('drop', function(e) {
+    var dt = e.dataTransfer;
+    if (dt && dt.files && dt.files.length > 0) {
+      input.files = dt.files;
+      updateFileIndicator(input, dropzoneId);
+    }
+  }, false);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  setupDragAndDrop('subFileInput', 'subFileDropzone');
+  setupDragAndDrop('editSubFileInput', 'editSubFileDropzone');
+});
+
+// Global state for Customize Question Gen Modal
+var currentCustomGenState = {
+  category: 'mix',
+  maxTotal: 30,
+  segmentLevel: 'subchapter',
+  segmentTitle: 'Materi',
+  isRegenerate: false
+};
+
+function openCustomizeGenModal(perkuliahanId, moduleId, segmentLevel, segmentRefId, subchapterId, segmentTitle, defaultPg, defaultEssay, isRegenerate, defaultDuration) {
+  var modal = document.getElementById('customizeQuestionGenModal');
+  if (!modal) return;
+
+  var isRegen = (isRegenerate === true || isRegenerate === 'true');
+  currentCustomGenState.isRegenerate = isRegen;
+
+  var icon = document.getElementById('customModalIcon');
+  var mainTitle = document.getElementById('customModalMainTitle');
+  var subTitle = document.getElementById('customModalSubTitle');
+  var noticeBanner = document.getElementById('regenerateNoticeBanner');
+
+  if (isRegen) {
+    if (icon) icon.className = 'fa-solid fa-arrows-rotate';
+    if (mainTitle) mainTitle.innerText = 'Kustomisasi Regenerate Soal AI';
+    if (subTitle) subTitle.innerText = 'Atur kategori, jumlah butir soal, dan batas waktu pengerjaan (soal draf lama pada segmen ini akan ditimpa).';
+    if (noticeBanner) noticeBanner.style.display = 'flex';
+  } else {
+    if (icon) icon.className = 'fa-solid fa-wand-magic-sparkles';
+    if (mainTitle) mainTitle.innerText = 'Kustomisasi Paket Soal AI';
+    if (subTitle) subTitle.innerText = 'Atur kategori, kuantitas butir soal (maks. 20), dan timer batas waktu pengerjaan kuis.';
+    if (noticeBanner) noticeBanner.style.display = 'none';
+  }
+
+  var cleanSubId = (subchapterId && subchapterId !== 'None' && subchapterId !== '') ? subchapterId : '{{ subchapter.id }}';
+  var cleanSegLvl = (segmentLevel && segmentLevel !== 'None' && segmentLevel !== '') ? segmentLevel : 'subchapter';
+  var cleanSegRef = (segmentRefId && segmentRefId !== 'None' && segmentRefId !== '') ? segmentRefId : cleanSubId;
+  var cleanPerkId = (perkuliahanId && perkuliahanId !== 'None' && perkuliahanId !== '') ? perkuliahanId : '{{ perkuliahan.id }}';
+  var cleanModId = (moduleId && moduleId !== 'None' && moduleId !== '') ? moduleId : '{{ module.id }}';
+
+  document.getElementById('custPerkuliahanId').value = cleanPerkId;
+  document.getElementById('custModuleId').value = cleanModId;
+  document.getElementById('custSegmentLevel').value = cleanSegLvl;
+  document.getElementById('custSegmentRefId').value = cleanSegRef;
+  document.getElementById('custSubchapterId').value = cleanSubId;
+
+  var levelTitle = (cleanSegLvl === 'module' || cleanSegLvl === 'modul') ? 'Modul' : 'Subbab';
+  document.getElementById('customModalTargetTitle').innerText = segmentTitle || '{{ subchapter.title|escape }}';
+  document.getElementById('customModalLevelBadge').innerText = levelTitle;
+
+  currentCustomGenState.segmentLevel = levelTitle;
+  currentCustomGenState.segmentTitle = segmentTitle || '{{ subchapter.title|escape }}';
+
+  var initPg = (defaultPg !== undefined && defaultPg !== null) ? defaultPg : ((cleanSegLvl === 'module') ? 10 : 4);
+  var initEssay = (defaultEssay !== undefined && defaultEssay !== null) ? defaultEssay : ((cleanSegLvl === 'module') ? 5 : 1);
+
+  if (initPg > 0 && initEssay > 0) {
+    setQuestionCategory('mix', initPg, initEssay);
+  } else if (initPg > 0 && initEssay === 0) {
+    setQuestionCategory('pg_only', initPg, 0);
+  } else if (initPg === 0 && initEssay > 0) {
+    setQuestionCategory('essay_only', 0, initEssay);
+  } else {
+    setQuestionCategory('mix', 4, 1);
+  }
+
+  // Setup durasi pengerjaan kuis (default: 60 untuk modul, 15 untuk subbab)
+  var initDur = (defaultDuration !== undefined && defaultDuration !== null && defaultDuration !== '' && defaultDuration !== 'None') 
+    ? parseInt(defaultDuration) 
+    : ((cleanSegLvl === 'module') ? 60 : 15);
+  setDurationPreset(initDur);
+
+  modal.style.display = 'flex';
+}
+
+function setDurationPreset(val) {
+  var num = parseInt(val) || 15;
+  num = Math.max(5, Math.min(120, num));
+  var rangeEl = document.getElementById('customDurationRange');
+  var inputEl = document.getElementById('customDurationInput');
+  if (rangeEl) rangeEl.value = num;
+  if (inputEl) inputEl.value = num;
+  updateDurationBadge(num);
+  highlightDurationPresetBtn(num);
+}
+
+function syncDurationFromRange(val) {
+  var num = parseInt(val) || 15;
+  var inputEl = document.getElementById('customDurationInput');
+  if (inputEl) inputEl.value = num;
+  updateDurationBadge(num);
+  highlightDurationPresetBtn(num);
+}
+
+function syncDurationFromInput(val) {
+  var num = parseInt(val);
+  if (isNaN(num)) return;
+  num = Math.max(5, Math.min(120, num));
+  var rangeEl = document.getElementById('customDurationRange');
+  if (rangeEl) rangeEl.value = num;
+  updateDurationBadge(num);
+  highlightDurationPresetBtn(num);
+}
+
+function updateDurationBadge(num) {
+  var badgeEl = document.getElementById('durationBadgeText');
+  if (!badgeEl) return;
+  if (num >= 60) {
+    var hours = Math.floor(num / 60);
+    var mins = num % 60;
+    if (mins === 0) {
+      badgeEl.innerText = hours + ' Jam (' + num + ' Menit)';
+    } else {
+      badgeEl.innerText = hours + ' Jam ' + mins + ' Mnt (' + num + ' Mnt)';
+    }
+  } else {
+    badgeEl.innerText = num + ' Menit';
+  }
+}
+
+function highlightDurationPresetBtn(num) {
+  var btns = document.querySelectorAll('.duration-preset-btn');
+  btns.forEach(function(b) {
+    var btnVal = parseInt(b.getAttribute('data-minutes') || b.innerText);
+    if (btnVal === num) {
+      b.style.borderColor = '#4f46e5';
+      b.style.background = '#4f46e5';
+      b.style.color = '#ffffff';
+    } else {
+      b.style.borderColor = '#cbd5e1';
+      b.style.background = '#ffffff';
+      b.style.color = '#334155';
+    }
+  });
+}
+
+function openUpdateDurationModal(currentDur, segLvl, segRef, subId) {
+  var modal = document.getElementById('updateDurationModal');
+  if (!modal) return;
+  document.getElementById('quickDurSubId').value = subId;
+  document.getElementById('quickDurSegLvl').value = segLvl;
+  document.getElementById('quickDurSegRef').value = segRef;
+  var durVal = parseInt(currentDur) || 15;
+  document.getElementById('quickDurationInput').value = durVal;
+  modal.style.display = 'flex';
+}
+
+function setQuestionCategory(category, customPgVal, customEssayVal) {
+  currentCustomGenState.category = category;
+  var btnMix = document.getElementById('catBtnMix');
+  var btnPg = document.getElementById('catBtnPg');
+  var btnEssay = document.getElementById('catBtnEssay');
+  var pgCard = document.getElementById('pgControlCard');
+  var essayCard = document.getElementById('essayControlCard');
+  var pgInput = document.getElementById('customPgInput');
+  var essayInput = document.getElementById('customEssayInput');
+
+  // Reset button styles
+  [btnMix, btnPg, btnEssay].forEach(function(b) {
+    if (b) {
+      b.style.background = 'transparent';
+      b.style.color = '#64748b';
+      b.style.fontWeight = '700';
+      b.style.boxShadow = 'none';
+    }
+  });
+
+  if (category === 'mix') {
+    if (btnMix) {
+      btnMix.style.background = '#ffffff';
+      btnMix.style.color = '#4f46e5';
+      btnMix.style.fontWeight = '800';
+      btnMix.style.boxShadow = '0 1px 4px rgba(0,0,0,0.08)';
+    }
+    if (pgCard) { pgCard.style.opacity = '1'; pgCard.style.pointerEvents = 'auto'; }
+    if (essayCard) { essayCard.style.opacity = '1'; essayCard.style.pointerEvents = 'auto'; }
+    if (customPgVal !== undefined && customEssayVal !== undefined) {
+      pgInput.value = customPgVal;
+      essayInput.value = customEssayVal;
+    } else {
+      if (parseInt(pgInput.value || '0') <= 0) pgInput.value = 4;
+      if (parseInt(essayInput.value || '0') <= 0) essayInput.value = 1;
+    }
+  } else if (category === 'pg_only') {
+    if (btnPg) {
+      btnPg.style.background = '#ffffff';
+      btnPg.style.color = '#4f46e5';
+      btnPg.style.fontWeight = '800';
+      btnPg.style.boxShadow = '0 1px 4px rgba(0,0,0,0.08)';
+    }
+    if (pgCard) { pgCard.style.opacity = '1'; pgCard.style.pointerEvents = 'auto'; }
+    if (essayCard) { essayCard.style.opacity = '0.45'; essayCard.style.pointerEvents = 'none'; }
+    essayInput.value = 0;
+    if (customPgVal !== undefined) {
+      pgInput.value = customPgVal;
+    } else {
+      if (parseInt(pgInput.value || '0') <= 0) pgInput.value = 10;
+    }
+  } else if (category === 'essay_only') {
+    if (btnEssay) {
+      btnEssay.style.background = '#ffffff';
+      btnEssay.style.color = '#7c3aed';
+      btnEssay.style.fontWeight = '800';
+      btnEssay.style.boxShadow = '0 1px 4px rgba(0,0,0,0.08)';
+    }
+    if (pgCard) { pgCard.style.opacity = '0.45'; pgCard.style.pointerEvents = 'none'; }
+    if (essayCard) { essayCard.style.opacity = '1'; essayCard.style.pointerEvents = 'auto'; }
+    pgInput.value = 0;
+    if (customEssayVal !== undefined) {
+      essayInput.value = customEssayVal;
+    } else {
+      if (parseInt(essayInput.value || '0') <= 0) essayInput.value = 5;
+    }
+  }
+
+  validateAndSyncCounts();
+}
+
+function adjustCount(type, delta) {
+  var input = (type === 'pg') ? document.getElementById('customPgInput') : document.getElementById('customEssayInput');
+  if (!input) return;
+
+  var currentVal = parseInt(input.value || '0');
+  var newVal = currentVal + delta;
+  if (newVal < 0) newVal = 0;
+  if (newVal > 20) newVal = 20;
+  input.value = newVal;
+
+  // Auto switch category if adjusting a disabled type
+  if (type === 'pg' && currentCustomGenState.category === 'essay_only' && newVal > 0) {
+    currentCustomGenState.category = 'mix';
+    setQuestionCategory('mix', newVal, parseInt(document.getElementById('customEssayInput').value || '0'));
+  } else if (type === 'essay' && currentCustomGenState.category === 'pg_only' && newVal > 0) {
+    currentCustomGenState.category = 'mix';
+    setQuestionCategory('mix', parseInt(document.getElementById('customPgInput').value || '0'), newVal);
+  } else {
+    validateAndSyncCounts();
+  }
+}
+
+function validateAndSyncCounts() {
+  var pgInput = document.getElementById('customPgInput');
+  var essayInput = document.getElementById('customEssayInput');
+  var totalBadge = document.getElementById('customTotalBadge');
+  var capacityBar = document.getElementById('customCapacityBar');
+  var limitWarning = document.getElementById('customLimitWarning');
+  var submitBtn = document.getElementById('submitCustomizeGenBtn');
+  var submitText = document.getElementById('submitBtnText');
+
+  var pg = Math.max(0, parseInt(pgInput.value || '0'));
+  var essay = Math.max(0, parseInt(essayInput.value || '0'));
+  pgInput.value = pg;
+  essayInput.value = essay;
+
+  var total = pg + essay;
+  currentCustomGenState.pgCount = pg;
+  currentCustomGenState.essayCount = essay;
+
+  var pct = Math.min(100, (total / 20) * 100);
+  if (capacityBar) capacityBar.style.width = pct + '%';
+
+  if (totalBadge) {
+    totalBadge.innerText = total + ' / 20 Soal (' + pg + ' PG • ' + essay + ' Esai)';
+  }
+
+  if (total > 20) {
+    if (limitWarning) {
+      limitWarning.style.display = 'flex';
+      limitWarning.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Total butir soal (' + total + ') melebihi batas maksimal 20 soal.';
+      limitWarning.style.color = '#ef4444';
+    }
+    if (capacityBar) capacityBar.style.background = '#ef4444';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.style.opacity = '0.5';
+      submitBtn.style.cursor = 'not-allowed';
+    }
+    if (submitText) submitText.innerText = 'Total Melebihi 20 Soal';
+  } else if (total === 0) {
+    if (limitWarning) {
+      limitWarning.style.display = 'flex';
+      limitWarning.innerHTML = '<i class="fa-solid fa-circle-info"></i> Tentukan minimal 1 butir soal (Pilihan Ganda atau Esai).';
+      limitWarning.style.color = '#eab308';
+    }
+    if (capacityBar) capacityBar.style.background = '#eab308';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.style.opacity = '0.5';
+      submitBtn.style.cursor = 'not-allowed';
+    }
+    if (submitText) submitText.innerText = 'Pilih Jumlah Soal';
+  } else {
+    if (limitWarning) limitWarning.style.display = 'none';
+    if (capacityBar) capacityBar.style.background = 'linear-gradient(90deg, #4f46e5, #7c3aed)';
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.style.opacity = '1';
+      submitBtn.style.cursor = 'pointer';
+    }
+    var actionWord = (currentCustomGenState && currentCustomGenState.isRegenerate) ? 'Regenerate ' : 'Generate ';
+    if (submitText) submitText.innerText = actionWord + total + ' Soal AI Sekarang ⚡';
+  }
+}
+
+function submitCustomizeGenForm(event) {
+  var pg = Math.max(0, parseInt(document.getElementById('customPgInput').value || '0'));
+  var essay = Math.max(0, parseInt(document.getElementById('customEssayInput').value || '0'));
+  var total = pg + essay;
+
+  if (total < 1 || total > 20) {
+    event.preventDefault();
+    alert('Jumlah butir soal harus antara 1 sampai 20 soal.');
+    return false;
+  }
+
+  // Close customization modal
+  closeModal('customizeQuestionGenModal');
+
+  // Trigger real-time loading modal with selected counts
+  triggerQuestionGenLoading(
+    event,
+    document.getElementById('customizeGenForm'),
+    currentCustomGenState.segmentLevel,
+    currentCustomGenState.segmentTitle,
+    pg,
+    essay
+  );
+
+  return true;
+}
+
+// AI Question Generation Indicator Trigger Function
+function triggerQuestionGenLoading(event, formElement, segmentLevel, segmentTitle, pgCount, essayCount) {
+  var modal = document.getElementById('questionGenLoadingModal');
+  if (!modal) return;
+
+  var titleEl = document.getElementById('aiTargetTitle');
+  var levelBadge = document.getElementById('aiTargetLevelBadge');
+  var quotaEl = document.getElementById('aiTargetQuota');
+  var progressBar = document.getElementById('aiGenProgressBar');
+  var statusText = document.getElementById('aiLoadingStatusText');
+
+  if (titleEl) titleEl.innerText = segmentTitle || 'Materi Pembelajaran';
+  if (levelBadge) levelBadge.innerText = segmentLevel || 'Segmen';
+  if (quotaEl) quotaEl.innerText = (pgCount || 0) + ' PG • ' + (essayCount || 0) + ' Esai (Total ' + ((pgCount || 0) + (essayCount || 0)) + ')';
+
+  // Reset steps to initial state
+  for (var i = 1; i <= 5; i++) {
+    var stepRow = document.getElementById('aiStep' + i);
+    if (stepRow) {
+      var dot = stepRow.querySelector('.ai-step-dot');
+      if (i === 1) {
+        stepRow.style.color = '#0f172a';
+        stepRow.style.fontWeight = '700';
+        if (dot) {
+          dot.style.background = 'linear-gradient(135deg, #4f46e5, #7c3aed)';
+          dot.style.color = '#ffffff';
+          dot.style.boxShadow = '0 0 8px rgba(79, 70, 229, 0.4)';
+          dot.innerHTML = '1';
+        }
+      } else {
+        stepRow.style.color = '#94a3b8';
+        stepRow.style.fontWeight = '600';
+        if (dot) {
+          dot.style.background = '#e2e8f0';
+          dot.style.color = '#64748b';
+          dot.style.boxShadow = 'none';
+          dot.innerHTML = '' + i;
+        }
+      }
+    }
+  }
+
+  if (progressBar) progressBar.style.width = '15%';
+  if (statusText) statusText.innerText = 'Menghubungkan ke engine AI & memindai teks materi...';
+
+  modal.style.display = 'flex';
+
+  // Stepper tracker progress animation simulation
+  var currentStepIndex = 0;
+  var steps = [
+    { percent: 35, text: 'Menghubungkan ke Multi-AI Engine (Gemini • Qwen • Grok • DeepSeek)...', stepId: 'aiStep2' },
+    { percent: 62, text: 'Model AI sedang menyusun butir soal & opsi distraktor...', stepId: 'aiStep3' },
+    { percent: 85, text: 'Merumuskan butir pertanyaan esai & kunci jawaban ideal...', stepId: 'aiStep4' },
+    { percent: 96, text: 'Menyiapkan draf soal ke ruang staging validasi...', stepId: 'aiStep5' }
+  ];
+
+  var interval = setInterval(function() {
+    if (currentStepIndex < steps.length) {
+      var stepData = steps[currentStepIndex];
+      if (progressBar) progressBar.style.width = stepData.percent + '%';
+      if (statusText) statusText.innerText = stepData.text;
+
+      // Mark previous step as done
+      var prevStep = document.getElementById('aiStep' + (currentStepIndex + 1));
+      if (prevStep) {
+        prevStep.style.color = '#059669';
+        prevStep.style.fontWeight = '700';
+        var prevDot = prevStep.querySelector('.ai-step-dot');
+        if (prevDot) {
+          prevDot.style.background = '#10b981';
+          prevDot.style.color = '#ffffff';
+          prevDot.style.boxShadow = 'none';
+          prevDot.innerHTML = '✓';
+        }
+      }
+
+      // Mark current step as active
+      var nextStep = document.getElementById(stepData.stepId);
+      if (nextStep) {
+        nextStep.style.color = '#0f172a';
+        nextStep.style.fontWeight = '700';
+        var nextDot = nextStep.querySelector('.ai-step-dot');
+        if (nextDot) {
+          nextDot.style.background = 'linear-gradient(135deg, #4f46e5, #7c3aed)';
+          nextDot.style.color = '#ffffff';
+          nextDot.style.boxShadow = '0 0 8px rgba(79, 70, 229, 0.4)';
+        }
+      }
+
+      currentStepIndex++;
+    } else {
+      clearInterval(interval);
+    }
+  }, 1200);
+}
+</script>
+
+<!-- Modal Kustomisasi Generate Soal AI (Max 20 Soal: PG, Esai, Mix) -->
+<div id="customizeQuestionGenModal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.75); z-index: 99999; align-items: center; justify-content: center; padding: 20px; overflow-y: auto;">
+  <div class="modal-content" style="max-width: 540px; width: 100%; background: #ffffff !important; color: #1e293b !important; padding: 28px 24px; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.25); text-align: left; position: relative; overflow: hidden; animation: modalFadeIn 0.25s ease-out; margin: auto;">
+    
+    <!-- Top Gradient Accent -->
+    <div style="position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, #4f46e5, #7c3aed, #ec4899);"></div>
+
+    <!-- Header Modal -->
+    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 16px;">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div id="customModalIconBox" style="width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #4f46e5, #7c3aed); display: flex; align-items: center; justify-content: center; color: #ffffff; flex-shrink: 0; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);">
+          <i id="customModalIcon" class="fa-solid fa-wand-magic-sparkles" style="font-size: 18px;"></i>
+        </div>
+        <div>
+          <h3 id="customModalMainTitle" style="font-size: 1.2rem; font-weight: 800; color: #0f172a; margin: 0 0 2px 0;">Kustomisasi Paket Soal AI</h3>
+          <p id="customModalSubTitle" style="font-size: 0.8rem; color: #64748b; margin: 0;">Atur kategori dan kuantitas butir soal (Maksimal 20 butir soal).</p>
+        </div>
+      </div>
+      <button type="button" onclick="closeModal('customizeQuestionGenModal')" style="background: transparent; border: none; font-size: 18px; color: #94a3b8; cursor: pointer; padding: 4px 8px; border-radius: 6px; line-height: 1;" title="Tutup">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Regenerate Notice Banner -->
+    <div id="regenerateNoticeBanner" style="display: none; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: var(--radius-md); padding: 8px 12px; margin-bottom: 14px; font-size: 0.76rem; color: #b45309; font-weight: 700; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-triangle-exclamation" style="font-size: 13px;"></i>
+      <span>Regenerasi akan membuat paket soal baru dan menggantikan draf soal sebelumnya pada segmen materi ini.</span>
+    </div>
+
+    <!-- Target Material Info Pill -->
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-md); padding: 10px 14px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+      <div style="min-width: 0; flex: 1;">
+        <span style="font-size: 0.68rem; font-weight: 800; text-transform: uppercase; color: #64748b; letter-spacing: 0.05em; display: block; margin-bottom: 2px;">TARGET SEGMEN UJIAN</span>
+        <div id="customModalTargetTitle" style="font-size: 0.88rem; font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Materi Pembelajaran</div>
+      </div>
+      <span id="customModalLevelBadge" style="padding: 3px 10px; border-radius: 20px; background: #e0e7ff; color: #4338ca; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; flex-shrink: 0;">Subbab</span>
+    </div>
+
+    <!-- Form Kustomisasi Soal -->
+    <form id="customizeGenForm" action="/lecturer/questions/generate" method="POST" onsubmit="submitCustomizeGenForm(event);">
+      <input type="hidden" id="custPerkuliahanId" name="perkuliahan_id" value="">
+      <input type="hidden" id="custModuleId" name="module_id" value="">
+      <input type="hidden" id="custSegmentLevel" name="segment_level" value="">
+      <input type="hidden" id="custSegmentRefId" name="segment_ref_id" value="">
+      <input type="hidden" id="custSubchapterId" name="subchapter_id" value="">
+
+      <!-- Pilihan Kategori Soal (Segmented Tabs) -->
+      <div style="margin-bottom: 18px;">
+        <label style="display: block; font-size: 0.78rem; font-weight: 800; color: #334155; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px;">
+          Pilih Format & Kategori Soal:
+        </label>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: #f1f5f9; padding: 4px; border-radius: var(--radius-md);">
+          <button type="button" id="catBtnMix" onclick="setQuestionCategory('mix')" style="border: none; background: #ffffff; color: #4f46e5; font-weight: 800; font-size: 0.8rem; padding: 8px 6px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); transition: all 0.2s ease;">
+            <i class="fa-solid fa-layer-group" style="font-size: 12px;"></i> Campuran (Mix)
+          </button>
+          <button type="button" id="catBtnPg" onclick="setQuestionCategory('pg_only')" style="border: none; background: transparent; color: #64748b; font-weight: 700; font-size: 0.8rem; padding: 8px 6px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s ease;">
+            <i class="fa-solid fa-list-check" style="font-size: 12px;"></i> Full PG
+          </button>
+          <button type="button" id="catBtnEssay" onclick="setQuestionCategory('essay_only')" style="border: none; background: transparent; color: #64748b; font-weight: 700; font-size: 0.8rem; padding: 8px 6px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s ease;">
+            <i class="fa-solid fa-pen-nib" style="font-size: 12px;"></i> Full Esai
+          </button>
+        </div>
+      </div>
+
+      <!-- Stepper Jumlah Soal Grid -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px;">
+        
+        <!-- Kolom Pilihan Ganda -->
+        <div id="pgControlCard" style="background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: var(--radius-md); padding: 12px 14px; transition: all 0.2s ease;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+            <span style="font-size: 0.82rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+              <i class="fa-solid fa-circle-dot" style="color: #4f46e5; font-size: 12px;"></i> Pilihan Ganda
+            </span>
+            <span style="font-size: 0.7rem; font-weight: 700; color: #64748b;">(4 Opsi)</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button type="button" onclick="adjustCount('pg', -1)" class="btn" style="width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; font-weight: 800; color: #334155; font-size: 16px; cursor: pointer;">-</button>
+            <input type="number" id="customPgInput" name="pg_count" value="4" min="0" max="20" oninput="validateAndSyncCounts()" style="width: 100%; text-align: center; font-size: 1.1rem; font-weight: 800; color: #0f172a; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 4px 0; outline: none;">
+            <button type="button" onclick="adjustCount('pg', 1)" class="btn" style="width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; font-weight: 800; color: #334155; font-size: 16px; cursor: pointer;">+</button>
+          </div>
+          <span style="font-size: 0.68rem; color: #94a3b8; margin-top: 4px; display: block;">Maks. 20 butir</span>
+        </div>
+
+        <!-- Kolom Esai -->
+        <div id="essayControlCard" style="background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: var(--radius-md); padding: 12px 14px; transition: all 0.2s ease;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+            <span style="font-size: 0.82rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+              <i class="fa-solid fa-pen-fancy" style="color: #7c3aed; font-size: 12px;"></i> Soal Esai
+            </span>
+            <span style="font-size: 0.7rem; font-weight: 700; color: #64748b;">(Analitis)</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button type="button" onclick="adjustCount('essay', -1)" class="btn" style="width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; font-weight: 800; color: #334155; font-size: 16px; cursor: pointer;">-</button>
+            <input type="number" id="customEssayInput" name="essay_count" value="1" min="0" max="20" oninput="validateAndSyncCounts()" style="width: 100%; text-align: center; font-size: 1.1rem; font-weight: 800; color: #0f172a; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 4px 0; outline: none;">
+            <button type="button" onclick="adjustCount('essay', 1)" class="btn" style="width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; font-weight: 800; color: #334155; font-size: 16px; cursor: pointer;">+</button>
+          </div>
+          <span style="font-size: 0.68rem; color: #94a3b8; margin-top: 4px; display: block;">Maks. 20 butir</span>
+        </div>
+
+      </div>
+
+      <!-- Capacity & Total Live Tracker -->
+      <div id="capacityBox" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 16px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+          <span style="font-size: 0.8rem; font-weight: 700; color: #475569;">Total Kuantitas Soal:</span>
+          <span id="customTotalBadge" style="font-size: 0.88rem; font-weight: 800; color: #4f46e5;">5 / 20 Soal</span>
+        </div>
+        <div style="width: 100%; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
+          <div id="customCapacityBar" style="width: 25%; height: 100%; background: linear-gradient(90deg, #4f46e5, #7c3aed); border-radius: 999px; transition: all 0.2s ease;"></div>
+        </div>
+        <div id="customLimitWarning" style="display: none; font-size: 0.75rem; color: #ef4444; font-weight: 700; margin-top: 6px; align-items: center; gap: 4px;">
+          <i class="fa-solid fa-triangle-exclamation"></i> Total butir soal maksimal 20 soal.
+        </div>
+      </div>
+
+      <!-- Durasi Waktu Pengerjaan Kuis (Timer hingga 2 Jam) -->
+      <div style="background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <label style="font-size: 0.82rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 6px; margin: 0;">
+            <i class="fa-solid fa-clock" style="color: #4f46e5; font-size: 13px;"></i> Batas Waktu / Timer Kuis:
+          </label>
+          <span id="durationBadgeText" style="font-size: 0.8rem; font-weight: 800; color: #4f46e5; background: rgba(79, 70, 229, 0.08); padding: 3px 10px; border-radius: 9999px; border: 1px solid rgba(79, 70, 229, 0.15);">
+            15 Menit
+          </span>
+        </div>
+        <p style="font-size: 0.72rem; color: #64748b; margin: 0 0 10px 0; font-weight: 500;">
+          Tentukan durasi pengerjaan untuk mahasiswa (maks. 2 jam / 120 menit). Kuis akan otomatis terkirim saat waktu habis.
+        </p>
+
+        <!-- Quick Presets -->
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
+          <button type="button" class="duration-preset-btn" data-minutes="15" onclick="setDurationPreset(15)" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 700; border-radius: 6px; border: 1px solid #cbd5e1; background: #ffffff; cursor: pointer; transition: all 0.15s ease;">15 Menit</button>
+          <button type="button" class="duration-preset-btn" data-minutes="30" onclick="setDurationPreset(30)" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 700; border-radius: 6px; border: 1px solid #cbd5e1; background: #ffffff; cursor: pointer; transition: all 0.15s ease;">30 Menit</button>
+          <button type="button" class="duration-preset-btn" data-minutes="45" onclick="setDurationPreset(45)" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 700; border-radius: 6px; border: 1px solid #cbd5e1; background: #ffffff; cursor: pointer; transition: all 0.15s ease;">45 Menit</button>
+          <button type="button" class="duration-preset-btn" data-minutes="60" onclick="setDurationPreset(60)" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 700; border-radius: 6px; border: 1px solid #cbd5e1; background: #ffffff; cursor: pointer; transition: all 0.15s ease;">60 Menit (1 Jam)</button>
+          <button type="button" class="duration-preset-btn" data-minutes="90" onclick="setDurationPreset(90)" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 700; border-radius: 6px; border: 1px solid #cbd5e1; background: #ffffff; cursor: pointer; transition: all 0.15s ease;">90 Menit (1.5 Jam)</button>
+          <button type="button" class="duration-preset-btn" data-minutes="120" onclick="setDurationPreset(120)" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 700; border-radius: 6px; border: 1px solid #cbd5e1; background: #ffffff; cursor: pointer; transition: all 0.15s ease;">120 Menit (2 Jam)</button>
+        </div>
+
+        <!-- Custom Slider & Number Input -->
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <input type="range" id="customDurationRange" min="5" max="120" step="5" value="15" oninput="syncDurationFromRange(this.value)" style="flex: 1; accent-color: #4f46e5; cursor: pointer;">
+          <div style="display: flex; align-items: center; gap: 4px; min-width: 90px;">
+            <input type="number" id="customDurationInput" name="duration_minutes" value="15" min="5" max="120" step="1" oninput="syncDurationFromInput(this.value)" style="width: 60px; text-align: center; font-size: 0.95rem; font-weight: 800; border: 1.5px solid #cbd5e1; border-radius: 6px; padding: 4px 0; outline: none; color: #0f172a;">
+            <span style="font-size: 0.8rem; font-weight: 700; color: #475569;">Mnt</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div style="display: flex; gap: 10px; justify-content: flex-end; align-items: center; border-top: 1px solid #e2e8f0; padding-top: 18px;">
+        <button type="button" onclick="closeModal('customizeQuestionGenModal')" class="btn btn-outline" style="font-size: 0.85rem; padding: 9px 18px; font-weight: 700;">
+          Batal
+        </button>
+        <button type="submit" id="submitCustomizeGenBtn" class="btn btn-primary" style="font-size: 0.88rem; padding: 9px 22px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; background: linear-gradient(135deg, #4f46e5, #7c3aed); border: none; border-radius: var(--radius-md); box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25); color: #ffffff; cursor: pointer;">
+          <i class="fa-solid fa-bolt"></i> <span id="submitBtnText">Generate 5 Soal AI Sekarang ⚡</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Update Durasi Ujian Cepat -->
+<div id="updateDurationModal" class="modal-backdrop" style="display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.75); z-index: 99999; align-items: center; justify-content: center; padding: 20px;">
+  <div class="modal-content" style="max-width: 440px; width: 100%; background: #ffffff; padding: 26px; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: 0 10px 30px rgba(0,0,0,0.15); animation: modalFadeIn 0.2s ease-out;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <h3 style="font-size: 1.15rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px;">
+        <i class="fa-solid fa-clock" style="color: #4f46e5;"></i> Atur Durasi Waktu Kuis
+      </h3>
+      <button type="button" onclick="closeModal('updateDurationModal')" style="background: transparent; border: none; font-size: 18px; color: #94a3b8; cursor: pointer;">&times;</button>
+    </div>
+    <form action="/lecturer/exam/update_duration" method="POST">
+      <input type="hidden" name="subchapter_id" id="quickDurSubId" value="">
+      <input type="hidden" name="segment_level" id="quickDurSegLvl" value="">
+      <input type="hidden" name="segment_ref_id" id="quickDurSegRef" value="">
+      
+      <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 14px;">
+        Tentukan batas waktu maksimal pengerjaan soal untuk mahasiswa pada kuis ini (maksimal 2 jam / 120 menit).
+      </p>
+
+      <div style="margin-bottom: 18px;">
+        <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 8px;">Pilih Preset Cepat:</label>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;">
+          <button type="button" onclick="document.getElementById('quickDurationInput').value=15" class="btn btn-outline" style="padding: 4px 10px; font-size: 0.75rem;">15m</button>
+          <button type="button" onclick="document.getElementById('quickDurationInput').value=30" class="btn btn-outline" style="padding: 4px 10px; font-size: 0.75rem;">30m</button>
+          <button type="button" onclick="document.getElementById('quickDurationInput').value=45" class="btn btn-outline" style="padding: 4px 10px; font-size: 0.75rem;">45m</button>
+          <button type="button" onclick="document.getElementById('quickDurationInput').value=60" class="btn btn-outline" style="padding: 4px 10px; font-size: 0.75rem;">60m (1 Jam)</button>
+          <button type="button" onclick="document.getElementById('quickDurationInput').value=90" class="btn btn-outline" style="padding: 4px 10px; font-size: 0.75rem;">90m</button>
+          <button type="button" onclick="document.getElementById('quickDurationInput').value=120" class="btn btn-outline" style="padding: 4px 10px; font-size: 0.75rem;">120m (2 Jam)</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <input type="number" name="duration_minutes" id="quickDurationInput" min="5" max="120" value="15" required style="width: 100%; font-size: 1.1rem; font-weight: 800; padding: 8px 12px; border: 1.5px solid #cbd5e1; border-radius: 6px; text-align: center; color: #0f172a;">
+          <span style="font-weight: 700; color: #64748b; font-size: 0.9rem;">Menit</span>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
+        <button type="button" onclick="closeModal('updateDurationModal')" class="btn btn-outline" style="font-size: 0.85rem; padding: 8px 16px;">Batal</button>
+        <button type="submit" class="btn btn-primary" style="font-size: 0.85rem; padding: 8px 18px; font-weight: 700; background: #4f46e5; border: none; color: #ffffff;">Simpan Durasi</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+@keyframes spinSeg {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes spinSegRev {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes stepPulse {
+@keyframes modalFadeIn {
+  from { opacity: 0; transform: scale(0.94) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+</style>
+
+<!-- Modal Indikator Proses AI Question Generation -->
+<div id="questionGenLoadingModal" class="modal-backdrop" data-prevent-close="true" style="display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.75); z-index: 999999; align-items: center; justify-content: center; padding: 20px;">
+  <div class="modal-content" style="max-width: 480px; width: 100%; background: #ffffff !important; color: #1e293b !important; padding: 32px 28px; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); text-align: center; position: relative; overflow: hidden; animation: modalFadeIn 0.25s ease-out; margin: 0 auto;">
+    
+    <!-- Top Gradient Accent Line -->
+    <div style="position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, #4f46e5, #7c3aed, #ec4899);"></div>
+
+    <!-- Glowing Animated AI Spinner Orb -->
+    <div style="position: relative; width: 68px; height: 68px; margin: 0 auto 16px auto; display: flex; align-items: center; justify-content: center;">
+      <div style="position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 3px solid rgba(124, 58, 237, 0.15); border-top-color: #7c3aed; border-right-color: #ec4899; animation: spinSeg 1.2s infinite linear;"></div>
+      <div style="position: absolute; width: 75%; height: 75%; border-radius: 50%; border: 3px solid rgba(79, 70, 229, 0.15); border-bottom-color: #4f46e5; border-left-color: #38bdf8; animation: spinSegRev 1.6s infinite linear;"></div>
+      <div style="width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #4f46e5, #7c3aed); display: flex; align-items: center; justify-content: center; color: #ffffff; box-shadow: none;">
+        <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 18px;"></i>
+      </div>
+    </div>
+
+    <!-- Dynamic Title & Status -->
+    <h3 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin: 0 0 6px 0;">
+      Men-generate Soal Otomatis...
+    </h3>
+    <p id="aiLoadingStatusText" style="font-size: 0.85rem; color: #6366f1; font-weight: 600; margin: 0 0 16px 0; min-height: 20px;">
+      Menghubungkan ke engine AI & memindai teks materi...
+    </p>
+
+    <!-- Target Info Card -->
+    <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left;">
+      <div style="min-width: 0; flex: 1;">
+        <div style="font-size: 0.68rem; font-weight: 800; text-transform: uppercase; color: #64748b; letter-spacing: 0.05em; margin-bottom: 2px;">TARGET MATERI</div>
+        <div id="aiTargetTitle" style="font-size: 0.88rem; font-weight: 800; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+          Materi Pembelajaran
+        </div>
+      </div>
+      <div style="text-align: right; flex-shrink: 0;">
+        <span id="aiTargetLevelBadge" style="display: inline-block; padding: 2px 8px; border-radius: 6px; background: #e0e7ff; color: #4338ca; font-size: 0.72rem; font-weight: 700; margin-bottom: 2px;">Subbab</span>
+        <div id="aiTargetQuota" style="font-size: 0.76rem; font-weight: 800; color: #4f46e5;">10 PG • 5 Esai</div>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div style="width: 100%; height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-bottom: 16px;">
+      <div id="aiGenProgressBar" style="width: 15%; height: 100%; background: linear-gradient(90deg, #4f46e5, #7c3aed, #ec4899); border-radius: 999px; transition: width 0.5s ease;"></div>
+    </div>
+
+    <!-- Stepper Pipeline Tracker -->
+    <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; text-align: left; margin-bottom: 16px;">
+      
+      <div id="aiStep1" style="display: flex; align-items: center; gap: 10px; font-size: 0.82rem; font-weight: 700; color: #0f172a; transition: all 0.25s ease;">
+        <div class="ai-step-dot" style="width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #ffffff; flex-shrink: 0; box-shadow: none;">1</div>
+        <span style="flex: 1;">Ekstraksi Teks Materi & Paragraf Konteks</span>
+      </div>
+
+      <div id="aiStep2" style="display: flex; align-items: center; gap: 10px; font-size: 0.82rem; font-weight: 600; color: #94a3b8; transition: all 0.25s ease;">
+        <div class="ai-step-dot" style="width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; background: #e2e8f0; color: #64748b; flex-shrink: 0;">2</div>
+        <span style="flex: 1;">Koneksi ke Multi-AI Cascade (Gemini • Qwen • DeepSeek • Grok)</span>
+      </div>
+
+      <div id="aiStep3" style="display: flex; align-items: center; gap: 10px; font-size: 0.82rem; font-weight: 600; color: #94a3b8; transition: all 0.25s ease;">
+        <div class="ai-step-dot" style="width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; background: #e2e8f0; color: #64748b; flex-shrink: 0;">3</div>
+        <span style="flex: 1;">Generasi Soal Pilihan Ganda & Opsi Distraktor</span>
+      </div>
+
+      <div id="aiStep4" style="display: flex; align-items: center; gap: 10px; font-size: 0.82rem; font-weight: 600; color: #94a3b8; transition: all 0.25s ease;">
+        <div class="ai-step-dot" style="width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; background: #e2e8f0; color: #64748b; flex-shrink: 0;">4</div>
+        <span style="flex: 1;">Perumusan Soal Esai & Kunci Jawaban Ideal</span>
+      </div>
+
+      <div id="aiStep5" style="display: flex; align-items: center; gap: 10px; font-size: 0.82rem; font-weight: 600; color: #94a3b8; transition: all 0.25s ease;">
+        <div class="ai-step-dot" style="width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; background: #e2e8f0; color: #64748b; flex-shrink: 0;">5</div>
+        <span style="flex: 1;">Menyimpan Draf ke Ruang Staging Validasi</span>
+      </div>
+
+    </div>
+
+    <!-- Informative Footer Note -->
+    <div style="display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.76rem; color: #64748b; padding-top: 2px;">
+      <i class="fa-solid fa-shield-halved" style="font-size: 14px; color: #10b981; flex-shrink: 0;"></i>
+      <span>Draf disimpan di staging. Dosen dapat memvalidasi atau mengedit soal.</span>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Informasi Berhasil Generate Soal (Success Result Indicator Modal) -->
+{% if request.query_params.get('gen_msg') == 'success' %}
+<div id="genSuccessModal" class="modal-backdrop" style="display: flex; position: fixed; inset: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.75); z-index: 99999; align-items: center; justify-content: center; padding: 20px;">
+  <div class="modal-content" style="max-width: 480px; width: 100%; background: #ffffff !important; color: #1e293b !important; text-align: center; padding: 32px 28px; border-radius: var(--radius-lg); border: 1px solid var(--border-color); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); animation: modalFadeIn 0.25s ease-out; margin: 0 auto; position: relative; overflow: hidden;">
+    
+    <!-- Top Green Accent Line -->
+    <div style="position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, #10b981, #059669);"></div>
+
+    <!-- Success Badge & Icon -->
+    <div style="position: relative; width: 68px; height: 68px; margin: 0 auto 16px auto; display: flex; align-items: center; justify-content: center;">
+      <div style="position: absolute; width: 100%; height: 100%; border-radius: 50%; background: rgba(16, 185, 129, 0.15); animation: stepPulse 2s infinite ease-in-out;"></div>
+      <div style="width: 50px; height: 50px; background: linear-gradient(135deg, #10b981, #059669); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #ffffff; box-shadow: none;">
+        <i class="fa-solid fa-circle-check" style="font-size: 22px;"></i>
+      </div>
+    </div>
+
+    <div style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; background: rgba(16, 185, 129, 0.1); color: #059669; font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">
+      <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 11px;"></i> AI GENERATION SUKSES
+    </div>
+
+    <h3 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin: 0 0 6px 0;">
+      Soal Ujian Berhasil Digenerate! ✨
+    </h3>
+    
+    <p style="font-size: 0.86rem; color: #64748b; line-height: 1.5; margin: 0 0 18px 0;">
+      Sistem Multi-AI Cascade (Gemini • Qwen HF • DeepSeek • Grok) sukses mengekstrak materi dan menyusun butir soal ujian ke ruang draf staging di halaman ini.
+    </p>
+
+    <!-- Stats / Instructions Card -->
+    <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 20px; text-align: left; font-size: 0.8rem; color: #475569;">
+      <div style="font-weight: 800; margin-bottom: 6px; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+        <i class="fa-solid fa-circle-info" style="font-size: 13px; color: #4f46e5;"></i> Langkah Kelola & Validasi Dosen:
+      </div>
+      <ol style="margin: 0 0 0 16px; padding: 0; line-height: 1.6;">
+        <li>Tinjau pertanyaan & opsi jawaban di bawah.</li>
+        <li>Koreksi/edit dengan tombol <strong>Edit</strong> jika perlu.</li>
+        <li>Gunakan <strong>Validasi All</strong> & <strong>Commit All</strong> untuk mempublikasikan.</li>
+      </ol>
+    </div>
+
+    <!-- Action CTA -->
+    <button type="button" onclick="closeModal('genSuccessModal')" class="btn btn-primary" style="width: 100%; padding: 12px; font-weight: 800; background: linear-gradient(135deg, #10b981, #059669); border: none; color: #ffffff; border-radius: var(--radius-md); font-size: 0.92rem; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; box-shadow: none;">
+      <i class="fa-solid fa-wand-magic-sparkles"></i> Mulai Kelola & Validasi Soal
+    </button>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

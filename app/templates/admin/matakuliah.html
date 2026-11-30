@@ -1,0 +1,783 @@
+{% extends "base.html" %}
+{% block title %}Manajemen Mata Kuliah & Penugasan — Admin CogniRetain{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* Tabs Layout */
+  .mk-mgmt-tabs-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 2px solid var(--border-color);
+    margin-bottom: 24px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .mk-mgmt-tabs {
+    display: flex;
+    gap: 8px;
+    width: auto;
+  }
+
+  .mk-mgmt-tab-btn {
+    padding: 11px 22px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: -2px;
+    transition: all 0.2s ease;
+  }
+
+  .mk-mgmt-tab-btn:hover {
+    color: var(--accent-primary);
+  }
+
+  .mk-mgmt-tab-btn.active {
+    border-bottom-color: var(--accent-primary);
+    color: var(--accent-primary);
+  }
+
+  .mk-mgmt-add-btn-wrap {
+    margin-bottom: 6px;
+  }
+
+  /* Add Button (Desktop & Floating Action Button on Mobile) */
+  .btn-add-mk-fab {
+    padding: 9px 18px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    background: #4f46e5;
+    border: none;
+    color: #ffffff !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: var(--radius-md);
+    box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+  }
+
+  .btn-add-mk-fab:hover {
+    background: #4338ca;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+  }
+
+  .btn-add-mk-fab:active {
+    transform: scale(0.97);
+  }
+
+  .fab-btn-label {
+    display: inline;
+  }
+
+  /* Desktop Table & Mobile Cards Visibility */
+  .desktop-table-container {
+    display: block;
+  }
+
+  .mobile-cards-container {
+    display: none;
+  }
+
+  /* Mobile Card Styling */
+  .mk-mgmt-card {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: none;
+    border-left: 4px solid #6366f1;
+  }
+
+  .mk-mgmt-card.penugasan-card {
+    border-left: 4px solid #10b981;
+  }
+
+  .mk-mgmt-card-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .mk-mgmt-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-weight: 700;
+    font-size: 0.82rem;
+    padding: 8px 12px;
+    border-radius: var(--radius-md);
+    border: none;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    box-sizing: border-box;
+    text-align: center;
+    width: 100%;
+  }
+
+  .mk-mgmt-btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn-edit-item {
+    background: #f59e0b;
+    color: #ffffff !important;
+  }
+  .btn-edit-item:hover {
+    background: #d97706;
+  }
+
+  .btn-delete-item {
+    background: #ef4444;
+    color: #ffffff !important;
+  }
+  .btn-delete-item:hover {
+    background: #dc2626;
+  }
+
+  /* Responsive Breakpoints for Mobile */
+  @media (max-width: 768px) {
+    .content-body {
+      padding-bottom: 120px !important;
+    }
+
+    .mk-mgmt-tabs-bar {
+      display: block !important;
+      border-bottom: 2px solid var(--border-color) !important;
+      margin-bottom: 20px !important;
+    }
+
+    /* Tab Mata Kuliah & Penugasan divided 50/50 proportionally left & right */
+    .mk-mgmt-tabs {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      width: 100% !important;
+      gap: 0;
+      border-bottom: none !important;
+    }
+
+    .mk-mgmt-tab-btn {
+      padding: 12px 6px !important;
+      font-size: 0.88rem !important;
+      width: 100% !important;
+      justify-content: center !important;
+      text-align: center !important;
+    }
+
+    /* Floating Action Button (FAB) on Mobile */
+    .mk-mgmt-add-btn-wrap {
+      position: static !important;
+      margin: 0 !important;
+    }
+
+    .btn-add-mk-fab {
+      position: fixed !important;
+      bottom: 84px !important; /* Melayang di atas bottom navbar */
+      right: 20px !important; /* Pojok kanan bawah */
+      width: 52px !important;
+      height: 52px !important;
+      min-width: 52px !important;
+      border-radius: 50% !important;
+      background: #4f46e5 !important; /* Background indigo solid */
+      color: #ffffff !important;
+      box-shadow: 0 4px 18px rgba(79, 70, 229, 0.45) !important;
+      z-index: 998 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 0 !important;
+      border: none !important;
+      cursor: pointer !important;
+    }
+
+    .btn-add-mk-fab:active {
+      transform: scale(0.92) !important;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.4) !important;
+    }
+
+    .btn-add-mk-fab i {
+      font-size: 20px !important;
+      color: #ffffff !important;
+      margin: 0 !important;
+    }
+
+    .fab-btn-label {
+      display: none !important;
+    }
+
+    /* Toggle Table / Cards */
+    .desktop-table-container {
+      display: none !important;
+    }
+
+    .mobile-cards-container {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 12px !important;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="flat-master-container">
+  
+  <!-- Header Title -->
+  <div style="margin-bottom: 20px;">
+    <h1 style="font-size: 1.6rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+      <i class="fa-solid fa-book-open" style="color: var(--accent-primary); vertical-align: middle; margin-right: 8px;"></i>
+      Manajemen Mata Kuliah & Penugasan
+    </h1>
+  </div>
+
+  <!-- Navigation Tabs & Dynamic Add Button -->
+  <div class="mk-mgmt-tabs-bar">
+    <!-- Left: Tabs (50/50 Proportionally on Mobile) -->
+    <div class="mk-mgmt-tabs">
+      <a href="/admin/matakuliah?tab=matakuliah" 
+         class="mk-mgmt-tab-btn {% if active_tab == 'matakuliah' %}active{% endif %}">
+        <i class="fa-solid fa-book" style="font-size: 16px;"></i> Mata Kuliah ({{ mk_list|length }})
+      </a>
+      <a href="/admin/matakuliah?tab=penugasan" 
+         class="mk-mgmt-tab-btn {% if active_tab == 'penugasan' %}active{% endif %}">
+        <i class="fa-solid fa-user-check" style="font-size: 16px;"></i> Penugasan ({{ perkuliahan_list|length }})
+      </a>
+    </div>
+
+    <!-- Far Right: Dynamic Add Button (FAB on Mobile) -->
+    <div class="mk-mgmt-add-btn-wrap">
+      {% if active_tab == 'matakuliah' %}
+        <button type="button" onclick="openModal('addMkModal')" class="btn-add-mk-fab" title="Tambah Mata Kuliah Baru" aria-label="Tambah Mata Kuliah Baru">
+          <i class="fa-solid fa-plus"></i> <span class="fab-btn-label">Tambah Mata Kuliah</span>
+        </button>
+      {% else %}
+        <button type="button" onclick="openModal('addPerkuliahanModal')" class="btn-add-mk-fab" title="Buat Penugasan Baru" aria-label="Buat Penugasan Baru">
+          <i class="fa-solid fa-plus"></i> <span class="fab-btn-label">Buat Penugasan Baru</span>
+        </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- TAB MATA KULIAH CONTENT -->
+  {% if active_tab == 'matakuliah' %}
+  <!-- Desktop Table View -->
+  <div class="flat-card desktop-table-container" style="padding: 0; overflow: hidden; border-radius: var(--radius-lg); background: #ffffff; border: 1px solid var(--border-color); box-shadow: none;">
+    <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem; text-align: left;">
+      <thead>
+        <tr style="background: rgba(0,0,0,0.02); border-bottom: 1px solid var(--border-color);">
+          <th style="padding: 14px 20px;">Kode MK</th>
+          <th style="padding: 14px 20px;">Nama Mata Kuliah</th>
+          <th style="padding: 14px 20px;">SKS</th>
+          <th style="padding: 14px 20px;">Semester</th>
+          <th style="padding: 14px 20px; text-align: right;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in mk_list %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 14px 20px; font-family: monospace; font-weight: 800; color: var(--accent-primary);">
+            {{ m.kode_mk }}
+          </td>
+          <td style="padding: 14px 20px; font-weight: 700; color: var(--text-primary);">
+            {{ m.name }}
+          </td>
+          <td style="padding: 14px 20px; color: var(--text-muted);">
+            <span class="badge badge-info">{{ m.sks }} SKS</span>
+          </td>
+          <td style="padding: 14px 20px; color: var(--text-muted);">
+            Semester {{ m.semester }}
+          </td>
+          <td style="padding: 14px 20px; text-align: right;">
+            <div style="display: inline-flex; gap: 8px; align-items: center;">
+              <button type="button" onclick="openModal('editMkModal_{{ m.id }}')" class="btn" title="Edit Mata Kuliah" style="padding: 7px 11px; background: #f59e0b; color: #ffffff !important; border: none; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center;">
+                <i class="fa-solid fa-pen-to-square" style="font-size: 13px; color: #ffffff;"></i>
+              </button>
+              <button type="button" onclick="openModal('deleteMkModal_{{ m.id }}')" class="btn btn-danger" title="Hapus Mata Kuliah" style="padding: 7px 11px; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center;">
+                <i class="fa-solid fa-trash-can" style="font-size: 13px; color: #ffffff;"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="5" style="padding: 32px; text-align: center; color: var(--text-muted);">
+            Belum ada data mata kuliah terdaftar.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Mobile Cards View -->
+  <div class="mobile-cards-container">
+    {% for m in mk_list %}
+    <div class="flat-card mk-mgmt-card">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px;">
+          <span style="font-family: monospace; font-weight: 800; font-size: 0.95rem; color: var(--accent-primary);">
+            {{ m.kode_mk }}
+          </span>
+          <div style="display: flex; gap: 6px; align-items: center;">
+            <span class="badge badge-info" style="font-size: 0.75rem; font-weight: 700; padding: 2px 8px;">{{ m.sks }} SKS</span>
+            <span class="badge" style="font-size: 0.75rem; font-weight: 700; padding: 2px 8px; background: rgba(99, 102, 241, 0.08); color: var(--accent-primary); border: 1px solid rgba(99, 102, 241, 0.2);">Sem. {{ m.semester }}</span>
+          </div>
+        </div>
+        <div style="font-weight: 800; font-size: 1.05rem; color: var(--text-primary); line-height: 1.35;">
+          {{ m.name }}
+        </div>
+      </div>
+
+      <!-- Action Buttons: 50/50 Proportional Horizontal -->
+      <div class="mk-mgmt-card-actions">
+        <button type="button" onclick="openModal('editMkModal_{{ m.id }}')" class="mk-mgmt-btn btn-edit-item" title="Edit Mata Kuliah">
+          <i class="fa-solid fa-pen-to-square"></i> <span>Edit</span>
+        </button>
+        <button type="button" onclick="openModal('deleteMkModal_{{ m.id }}')" class="mk-mgmt-btn btn-delete-item" title="Hapus Mata Kuliah">
+          <i class="fa-solid fa-trash-can"></i> <span>Hapus</span>
+        </button>
+      </div>
+    </div>
+    {% else %}
+    <div class="flat-card" style="padding: 32px; text-align: center; color: var(--text-muted); background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg);">
+      Belum ada data mata kuliah terdaftar.
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- TAB PENUGASAN CONTENT -->
+  {% else %}
+  <!-- Desktop Table View -->
+  <div class="flat-card desktop-table-container" style="padding: 0; overflow: hidden; border-radius: var(--radius-lg); background: #ffffff; border: 1px solid var(--border-color); box-shadow: none;">
+    <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem; text-align: left;">
+      <thead>
+        <tr style="background: rgba(0,0,0,0.03); border-bottom: 1px solid var(--border-color);">
+          <th style="padding: 14px 20px;">Mata Kuliah</th>
+          <th style="padding: 14px 20px;">Dosen Pengampu</th>
+          <th style="padding: 14px 20px;">Kelas Tujuan</th>
+          <th style="padding: 14px 20px;">Jadwal Kuliah</th>
+          <th style="padding: 14px 20px;">Semester / Tahun Ajaran</th>
+          <th style="padding: 14px 20px; text-align: right;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in perkuliahan_list %}
+        <tr style="border-bottom: 1px solid var(--border-color);">
+          <td style="padding: 14px 20px;">
+            <div style="font-weight: 800; color: var(--text-primary);">{{ p.mata_kuliah.name }}</div>
+            <div style="font-size: 0.8rem; font-family: monospace; color: var(--accent-primary); margin-top: 2px;">{{ p.mata_kuliah.kode_mk }}</div>
+          </td>
+          <td style="padding: 14px 20px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              {% if p.lecturer and p.lecturer.avatar_url %}
+                <img src="{{ p.lecturer.avatar_url }}" alt="{{ p.lecturer.full_name }}" style="width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #4f46e5;">
+              {% else %}
+                <div style="width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #4f46e5, #6366f1); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 0.88rem;">
+                  {{ p.lecturer.full_name[:1].upper() if p.lecturer else 'D' }}
+                </div>
+              {% endif %}
+              <div>
+                <div style="font-weight: 700; color: var(--text-primary);">{{ p.lecturer.full_name if p.lecturer else p.lecturer_id }}</div>
+                <div style="font-size: 0.78rem; color: var(--text-muted);">NIDN: {{ p.lecturer_id }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="padding: 14px 20px;">
+            <span class="badge badge-info" style="font-size: 0.82rem; padding: 4px 10px;">Kelas {{ p.kelas.name }}</span>
+          </td>
+          <td style="padding: 14px 20px;">
+            {% if p.hari and p.jam_mulai and p.jam_selesai %}
+              <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(79, 70, 229, 0.08); color: #4f46e5; border: 1px solid rgba(79, 70, 229, 0.2); padding: 4px 10px; border-radius: var(--radius-sm); font-weight: 700; font-size: 0.82rem;">
+                <i class="fa-regular fa-clock" style="font-size: 12px;"></i>
+                <span>{{ p.hari }}, {{ p.jam_mulai }} - {{ p.jam_selesai }}</span>
+              </div>
+            {% else %}
+              <span style="font-size: 0.8rem; color: var(--text-muted); font-style: italic;">Belum diatur</span>
+            {% endif %}
+          </td>
+          <td style="padding: 14px 20px; color: var(--text-muted);">
+            Semester {{ p.semester_aktif }} ({{ p.tahun_ajaran }})
+          </td>
+          <td style="padding: 14px 20px; text-align: right;">
+            <div style="display: inline-flex; gap: 8px; align-items: center;">
+              <button type="button" onclick="openModal('editPerkuliahanModal_{{ p.id }}')" class="btn" title="Edit Penugasan" style="padding: 7px 11px; background: #f59e0b; color: #ffffff !important; border: none; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center;">
+                <i class="fa-solid fa-pen-to-square" style="font-size: 13px; color: #ffffff;"></i>
+              </button>
+              <button type="button" onclick="openModal('deletePerkuliahanModal_{{ p.id }}')" class="btn btn-danger" title="Batalkan Penugasan" style="padding: 7px 11px; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center;">
+                <i class="fa-solid fa-trash-can" style="font-size: 13px; color: #ffffff;"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" style="padding: 32px; text-align: center; color: var(--text-muted);">
+            Belum ada penugasan perkuliahan terdaftar.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Mobile Cards View -->
+  <div class="mobile-cards-container">
+    {% for p in perkuliahan_list %}
+    <div class="flat-card mk-mgmt-card penugasan-card">
+      <div>
+        <!-- Course Title & Code -->
+        <div style="margin-bottom: 8px;">
+          <span style="font-family: monospace; font-weight: 800; font-size: 0.82rem; color: var(--accent-primary); background: rgba(79, 70, 229, 0.08); padding: 2px 6px; border-radius: 4px;">
+            {{ p.mata_kuliah.kode_mk }}
+          </span>
+          <div style="font-weight: 800; font-size: 1.05rem; color: var(--text-primary); margin-top: 4px; line-height: 1.35;">
+            {{ p.mata_kuliah.name }}
+          </div>
+        </div>
+
+        <!-- Lecturer Info -->
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px; background: #f8fafc; padding: 8px 12px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+          {% if p.lecturer and p.lecturer.avatar_url %}
+            <img src="{{ p.lecturer.avatar_url }}" alt="{{ p.lecturer.full_name }}" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid #4f46e5; flex-shrink: 0;">
+          {% else %}
+            <div style="width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #4f46e5, #6366f1); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 0.88rem; flex-shrink: 0;">
+              {{ p.lecturer.full_name[:1].upper() if p.lecturer else 'D' }}
+            </div>
+          {% endif %}
+          <div style="min-width: 0; flex: 1;">
+            <div style="font-weight: 700; font-size: 0.88rem; color: var(--text-primary); word-break: break-word;">{{ p.lecturer.full_name if p.lecturer else p.lecturer_id }}</div>
+            <div style="font-size: 0.78rem; color: var(--text-muted);">NIDN: {{ p.lecturer_id }}</div>
+          </div>
+        </div>
+
+        <!-- Class & Academic Year -->
+        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+          <span class="badge badge-info" style="font-size: 0.78rem; font-weight: 700; padding: 3px 8px;">Kelas {{ p.kelas.name }}</span>
+          <span class="badge" style="font-size: 0.78rem; font-weight: 600; padding: 3px 8px; background: #f1f5f9; color: var(--text-secondary); border: 1px solid var(--border-color);">Semester {{ p.semester_aktif }} ({{ p.tahun_ajaran }})</span>
+        </div>
+
+        <!-- Schedule Badge -->
+        <div style="margin-top: 6px;">
+          {% if p.hari and p.jam_mulai and p.jam_selesai %}
+            <span class="badge" style="font-size: 0.78rem; font-weight: 700; padding: 3px 8px; background: rgba(79, 70, 229, 0.08); color: #4f46e5; border: 1px solid rgba(79, 70, 229, 0.2); display: inline-flex; align-items: center; gap: 5px;">
+              <i class="fa-regular fa-clock"></i> {{ p.hari }}, {{ p.jam_mulai }} - {{ p.jam_selesai }}
+            </span>
+          {% else %}
+            <span style="font-size: 0.75rem; color: var(--text-muted); font-style: italic;">Jadwal belum diatur</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Action Buttons: 50/50 Proportional Horizontal -->
+      <div class="mk-mgmt-card-actions">
+        <button type="button" onclick="openModal('editPerkuliahanModal_{{ p.id }}')" class="mk-mgmt-btn btn-edit-item" title="Edit Penugasan">
+          <i class="fa-solid fa-pen-to-square"></i> <span>Edit</span>
+        </button>
+        <button type="button" onclick="openModal('deletePerkuliahanModal_{{ p.id }}')" class="mk-mgmt-btn btn-delete-item" title="Batalkan Penugasan">
+          <i class="fa-solid fa-trash-can"></i> <span>Hapus</span>
+        </button>
+      </div>
+    </div>
+    {% else %}
+    <div class="flat-card" style="padding: 32px; text-align: center; color: var(--text-muted); background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-lg);">
+      Belum ada penugasan perkuliahan terdaftar.
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- Modal Add Mata Kuliah -->
+<div id="addMkModal" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 500px;">
+    <h3 style="margin-bottom: 8px;">Tambah Mata Kuliah Baru</h3>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 18px;">
+      Isikan data kode MK, nama mata kuliah, jumlah SKS, dan semester kurikulum.
+    </p>
+    <form action="/admin/matakuliah/create" method="POST">
+      <div class="form-group">
+        <label>Kode Mata Kuliah</label>
+        <input type="text" name="kode_mk" class="form-control" placeholder="mis. IF-301" minlength="1" maxlength="30" required>
+      </div>
+      <div class="form-group">
+        <label>Nama Mata Kuliah</label>
+        <input type="text" name="name" class="form-control" placeholder="mis. Pemrograman Web Lanjut" minlength="1" maxlength="150" required>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label>SKS</label>
+          <input type="number" name="sks" class="form-control" value="3" min="1" max="6" required>
+        </div>
+        <div class="form-group">
+          <label>Semester Kurikulum</label>
+          <input type="number" name="semester" class="form-control" value="1" min="1" max="8" required>
+        </div>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <button type="button" onclick="closeModal('addMkModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, #4f46e5, #6366f1); border: none; padding: 9px 20px; font-weight: 700; color: #ffffff;">Simpan Mata Kuliah</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Add Perkuliahan (Penugasan Dosen) -->
+<div id="addPerkuliahanModal" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 520px;">
+    <h3 style="margin-bottom: 8px;">Buat Penugasan Perkuliahan Baru</h3>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 18px;">
+      Tautkan Dosen Pengampu dengan Mata Kuliah dan Kelas Tujuan.
+    </p>
+    <form action="/admin/perkuliahan/create" method="POST">
+      <div class="form-group">
+        <label>Pilih Mata Kuliah</label>
+        <select name="mata_kuliah_id" class="form-control" required>
+          <option value="">-- Pilih Mata Kuliah --</option>
+          {% for mk in mk_list %}
+            <option value="{{ mk.id }}">{{ mk.kode_mk }} — {{ mk.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Pilih Dosen Pengampu</label>
+        <select name="lecturer_id" class="form-control" required>
+          <option value="">-- Pilih Dosen --</option>
+          {% for d in dosen_list %}
+            <option value="{{ d.id }}">{{ d.full_name }} (NIDN: {{ d.id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Pilih Kelas Tujuan</label>
+        <select name="kelas_id" class="form-control" required>
+          <option value="">-- Pilih Kelas --</option>
+          {% for k in kelas_list %}
+            <option value="{{ k.id }}">{{ k.name }} (Angkatan {{ k.angkatan }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label>Semester Aktif</label>
+          <select name="semester_aktif" class="form-control" required>
+            <option value="Ganjil">Ganjil</option>
+            <option value="Genap">Genap</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tahun Ajaran</label>
+          <input type="text" name="tahun_ajaran" class="form-control" value="2025/2026" minlength="9" maxlength="20" placeholder="mis. 2025/2026" required>
+        </div>
+      </div>
+
+      <!-- Jadwal Perkuliahan Form Group -->
+      <div style="margin-top: 10px; margin-bottom: 8px; padding: 12px 14px; background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+        <label style="font-weight: 700; font-size: 0.85rem; color: var(--text-primary); display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
+          <i class="fa-regular fa-clock" style="color: #4f46e5;"></i> Jadwal Mata Kuliah (Untuk Tugas Sesi Kelas)
+        </label>
+        <div style="display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 10px;">
+          <div>
+            <label style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 3px; display: block;">Hari Kuliah</label>
+            <select name="hari" class="form-control" style="font-size: 0.85rem; padding: 7px 10px;">
+              <option value="">-- Pilih Hari --</option>
+              <option value="Senin">Senin</option>
+              <option value="Selasa">Selasa</option>
+              <option value="Rabu">Rabu</option>
+              <option value="Kamis">Kamis</option>
+              <option value="Jumat">Jumat</option>
+              <option value="Sabtu">Sabtu</option>
+              <option value="Minggu">Minggu</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 3px; display: block;">Jam Mulai</label>
+            <input type="time" name="jam_mulai" class="form-control" style="font-size: 0.85rem; padding: 6px 8px;">
+          </div>
+          <div>
+            <label style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 3px; display: block;">Jam Selesai</label>
+            <input type="time" name="jam_selesai" class="form-control" style="font-size: 0.85rem; padding: 6px 8px;">
+          </div>
+        </div>
+        <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 6px; line-height: 1.4;">
+          💡 Mahasiswa akan menerima pop-up blocking tugas saat dosen membuat tugas pada jadwal jam kuliah ini.
+        </div>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+        <button type="button" onclick="closeModal('addPerkuliahanModal')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn btn-primary" style="background: linear-gradient(135deg, #4f46e5, #6366f1); border: none; padding: 9px 20px; font-weight: 700; color: #ffffff;">Simpan Penugasan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modals Edit & Delete for Mata Kuliah List -->
+{% for m in mk_list %}
+<!-- Modal Edit Mata Kuliah -->
+<div id="editMkModal_{{ m.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 500px;">
+    <h3 style="margin-bottom: 14px;">Edit Data Mata Kuliah</h3>
+    <form action="/admin/matakuliah/{{ m.id }}/update" method="POST">
+      <div class="form-group">
+        <label>Kode Mata Kuliah</label>
+        <input type="text" name="kode_mk" class="form-control" value="{{ m.kode_mk }}" minlength="1" maxlength="30" required>
+      </div>
+      <div class="form-group">
+        <label>Nama Mata Kuliah</label>
+        <input type="text" name="name" class="form-control" value="{{ m.name }}" minlength="1" maxlength="150" required>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label>SKS</label>
+          <input type="number" name="sks" class="form-control" value="{{ m.sks }}" min="1" max="6" required>
+        </div>
+        <div class="form-group">
+          <label>Semester Kurikulum</label>
+          <input type="number" name="semester" class="form-control" value="{{ m.semester }}" min="1" max="8" required>
+        </div>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+        <button type="button" onclick="closeModal('editMkModal_{{ m.id }}')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn" style="background: #f59e0b; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: var(--radius-md);">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Delete Mata Kuliah -->
+<div id="deleteMkModal_{{ m.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 440px;">
+    <h3 style="margin-bottom: 10px; color: #ef4444; display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-triangle-exclamation" style="font-size: 20px;"></i> Hapus Mata Kuliah
+    </h3>
+    <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.5;">
+      Apakah Anda yakin ingin menghapus mata kuliah <strong>"{{ m.name }}"</strong> (Kode: {{ m.kode_mk }})? Action ini tidak dapat dibatalkan.
+    </p>
+    <form action="/admin/matakuliah/{{ m.id }}/delete" method="POST">
+      <div style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button type="button" onclick="closeModal('deleteMkModal_{{ m.id }}')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn" style="background: #ef4444; color: #ffffff; border: none; font-weight: 700; padding: 8px 18px; border-radius: var(--radius-md);">Ya, Hapus MK</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+
+<!-- Modals Edit & Delete for Perkuliahan List -->
+{% for p in perkuliahan_list %}
+<!-- Modal Edit Perkuliahan -->
+<div id="editPerkuliahanModal_{{ p.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 520px;">
+    <h3 style="margin-bottom: 14px;">Edit Penugasan Perkuliahan</h3>
+    <form action="/admin/perkuliahan/{{ p.id }}/update" method="POST">
+      <div class="form-group">
+        <label>Pilih Mata Kuliah</label>
+        <select name="mata_kuliah_id" class="form-control" required>
+          {% for mk in mk_list %}
+            <option value="{{ mk.id }}" {% if mk.id == p.mata_kuliah_id %}selected{% endif %}>{{ mk.kode_mk }} - {{ mk.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Pilih Dosen Pengampu</label>
+        <select name="lecturer_id" class="form-control" required>
+          {% for d in dosen_list %}
+            <option value="{{ d.id }}" {% if d.id == p.lecturer_id %}selected{% endif %}>{{ d.full_name }} ({{ d.id }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Pilih Kelas Tujuan</label>
+        <select name="kelas_id" class="form-control" required>
+          {% for k in kelas_list %}
+            <option value="{{ k.id }}" {% if k.id == p.kelas_id %}selected{% endif %}>{{ k.name }} (Angkatan {{ k.angkatan }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label>Semester Aktif</label>
+          <select name="semester_aktif" class="form-control" required>
+            <option value="Ganjil" {% if p.semester_aktif == 'Ganjil' %}selected{% endif %}>Ganjil</option>
+            <option value="Genap" {% if p.semester_aktif == 'Genap' %}selected{% endif %}>Genap</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tahun Ajaran</label>
+          <input type="text" name="tahun_ajaran" class="form-control" value="{{ p.tahun_ajaran }}" minlength="9" maxlength="20" placeholder="mis. 2025/2026" required>
+        </div>
+      </div>
+
+      <!-- Jadwal Perkuliahan Edit Group -->
+      <div style="margin-top: 10px; margin-bottom: 8px; padding: 12px 14px; background: #f8fafc; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+        <label style="font-weight: 700; font-size: 0.85rem; color: var(--text-primary); display: flex; align-items: center; gap: 6px; margin-bottom: 8px;">
+          <i class="fa-regular fa-clock" style="color: #4f46e5;"></i> Jadwal Mata Kuliah (Untuk Tugas Sesi Kelas)
+        </label>
+        <div style="display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 10px;">
+          <div>
+            <label style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 3px; display: block;">Hari Kuliah</label>
+            <select name="hari" class="form-control" style="font-size: 0.85rem; padding: 7px 10px;">
+              <option value="">-- Pilih Hari --</option>
+              {% for h in ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"] %}
+                <option value="{{ h }}" {% if p.hari == h %}selected{% endif %}>{{ h }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 3px; display: block;">Jam Mulai</label>
+            <input type="time" name="jam_mulai" class="form-control" value="{{ p.jam_mulai or '' }}" style="font-size: 0.85rem; padding: 6px 8px;">
+          </div>
+          <div>
+            <label style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 3px; display: block;">Jam Selesai</label>
+            <input type="time" name="jam_selesai" class="form-control" value="{{ p.jam_selesai or '' }}" style="font-size: 0.85rem; padding: 6px 8px;">
+          </div>
+        </div>
+        <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 6px; line-height: 1.4;">
+          💡 Mahasiswa akan menerima pop-up blocking tugas saat dosen membuat tugas pada jadwal jam kuliah ini.
+        </div>
+      </div>
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+        <button type="button" onclick="closeModal('editPerkuliahanModal_{{ p.id }}')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn" style="background: #f59e0b; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: var(--radius-md);">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Batalkan Penugasan Perkuliahan -->
+<div id="deletePerkuliahanModal_{{ p.id }}" class="modal-backdrop" style="display: none;">
+  <div class="modal-content" style="max-width: 440px;">
+    <h3 style="margin-bottom: 10px; color: #ef4444; display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-triangle-exclamation" style="font-size: 20px;"></i> Batalkan Penugasan
+    </h3>
+    <p style="font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.5;">
+      Apakah Anda yakin ingin membatalkan penugasan mata kuliah <strong>"{{ p.mata_kuliah.name }}"</strong> untuk dosen <strong>"{{ p.lecturer.full_name if p.lecturer else p.lecturer_id }}"</strong> di kelas <strong>{{ p.kelas.name }}</strong>?
+    </p>
+    <form action="/admin/perkuliahan/{{ p.id }}/delete" method="POST">
+      <div style="display: flex; gap: 12px; justify-content: flex-end;">
+        <button type="button" onclick="closeModal('deletePerkuliahanModal_{{ p.id }}')" class="btn btn-outline">Batal</button>
+        <button type="submit" class="btn" style="background: #ef4444; color: #ffffff; border: none; font-weight: 700; padding: 8px 18px; border-radius: var(--radius-md);">Ya, Batalkan Penugasan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+{% endblock %}
